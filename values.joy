@@ -69,3 +69,11 @@ DEFINE closure_body == 1 at ;
 DEFINE env_empty   == [] ;
 DEFINE env_lookup  == swap at ;     # index env -- value
 DEFINE env_extend  == cons ;        # value env -- env'
+
+DEFINE t_v_ne == [jc_v_ne] first ;
+
+DEFINE v_ne == t_v_ne node1 ;        # level -- [jc_v_ne level]
+
+DEFINE ne_value? == t_v_ne node_kind? ;
+
+DEFINE ne_level == arg1 ;

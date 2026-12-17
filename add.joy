@@ -22,3 +22,12 @@ DEFINE add_term ==
 DEFINE add23_term ==
     add_term two_term app_term three_term app_term
 ;
+
+DEFINE quote0 == 0 quote ;
+
+DEFINE add23_norm == add23_term [] eval quote0 ;
+DEFINE five_norm  == five_term [] eval quote0 ;
+
+DEFINE test_add_norm ==
+    add23_norm five_norm =
+;

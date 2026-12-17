@@ -168,53 +168,52 @@ static void prim_div(joy_vm_t *vm) {
   joy_push(vm, joy_make_int(a.data.i / b.data.i));
 }
 
-static void prim_eq(joy_vm_t *vm) {
-  joy_value_t b = joy_pop(vm);
-  joy_value_t a = joy_pop(vm);
-  if (vm->last_error != JOY_OK) return;
-  int result = 0;
-  if (a.type == b.type) {
+static int joy_value_equal(joy_value_t a, joy_value_t b) {
+    if (a.type != b.type) return 0;
+
     switch (a.type) {
-    case JOY_INT:     result = a.data.i == b.data.i; break;
-    case JOY_CHAR:    result = a.data.c == b.data.c; break;
-    case JOY_BOOLEAN: result = a.data.b == b.data.b; break;
-    case JOY_SYMBOL:  result = a.data.sym == b.data.sym; break;
-    case JOY_STRING:
-      result = (a.data.s && b.data.s)
-	? strcmp(a.data.s, b.data.s) == 0
-	: (a.data.s == b.data.s);
-      break;
-    case JOY_LIST: {
-      /* Structural equality for lists */
-      joy_list_t *pa = a.data.list;
-      joy_list_t *pb = b.data.list;
-      result = 1;
-      while (pa && pb) {
-	/* Compare heads by pushing both and using recursive equality */
-	if (pa->head.type != pb->head.type) { result = 0; break; }
-	switch (pa->head.type) {
-	case JOY_INT:     if (pa->head.data.i != pb->head.data.i) result = 0; break;
-	case JOY_CHAR:    if (pa->head.data.c != pb->head.data.c) result = 0; break;
-	case JOY_BOOLEAN: if (pa->head.data.b != pb->head.data.b) result = 0; break;
-	case JOY_SYMBOL:  if (pa->head.data.sym != pb->head.data.sym) result = 0; break;
-	case JOY_STRING:
-	  if (!(pa->head.data.s && pb->head.data.s &&
-		strcmp(pa->head.data.s, pb->head.data.s) == 0))
-	    result = 0;
-	  break;
-	default: result = 0; break;  /* nested lists, primitives: unequal */
-	}
-	if (!result) break;
-	pa = pa->tail;
-	pb = pb->tail;
-      }
-      if (pa || pb) result = 0;  /* different lengths */
-      break;
+        case JOY_INT:
+            return a.data.i == b.data.i;
+
+        case JOY_BOOLEAN:
+            return a.data.b == b.data.b;
+
+        case JOY_CHAR:
+            return a.data.c == b.data.c;
+
+        case JOY_SYMBOL:
+            return a.data.sym == b.data.sym;
+
+        case JOY_STRING: {
+            const char *sa = a.data.s ? a.data.s : "";
+            const char *sb = b.data.s ? b.data.s : "";
+            return strcmp(sa, sb) == 0;
+        }
+
+        case JOY_LIST: {
+            joy_list_t *p = a.data.list;
+            joy_list_t *q = b.data.list;
+
+            while (p && q) {
+                if (!joy_value_equal(p->head, q->head)) return 0;
+                p = p->tail;
+                q = q->tail;
+            }
+
+            return p == NULL && q == NULL;
+        }
+
+        default:
+            return 0;
     }
-    default: break;
-    }
-  }
-  joy_push(vm, joy_make_bool(result));
+}
+
+static void prim_eq(joy_vm_t *vm) {
+    joy_value_t b = joy_pop(vm);
+    joy_value_t a = joy_pop(vm);
+    if (vm->last_error != JOY_OK) return;
+
+    joy_push(vm, joy_make_bool(joy_value_equal(a, b)));
 }
 
 static void prim_lt(joy_vm_t *vm) {
