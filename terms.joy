@@ -1,0 +1,151 @@
+# terms.joy -*- mode:joy -*-
+# Core term constructors, recognizers, and accessors.
+
+# ------------------------------------------------------------
+# Head symbols and constants
+# ------------------------------------------------------------
+
+DEFINE t_pi       == [jc_pi] first ;
+DEFINE t_lam      == [jc_lam] first ;
+DEFINE t_app      == [jc_app] first ;
+DEFINE t_sigma    == [jc_sigma] first ;
+DEFINE t_pair     == [jc_pair] first ;
+DEFINE t_fst      == [jc_fst] first ;
+DEFINE t_snd      == [jc_snd] first ;
+DEFINE t_suc      == [jc_suc] first ;
+DEFINE t_boolrec  == [jc_boolrec] first ;
+DEFINE t_natrec   == [jc_natrec] first ;
+DEFINE t_listrec  == [jc_listrec] first ;
+DEFINE t_list     == [jc_list] first ;
+DEFINE t_cons     == [jc_cons] first ;
+
+DEFINE t_Bool     == [jc_Bool] first ;
+DEFINE t_Nat      == [jc_Nat] first ;
+DEFINE t_t0       == [jc_t0] first ;
+DEFINE t_t1       == [jc_t1] first ;
+DEFINE t_true     == [jc_true] first ;
+DEFINE t_false    == [jc_false] first ;
+DEFINE t_zero     == [jc_zero] first ;
+DEFINE t_nil      == [jc_nil] first ;
+
+# ------------------------------------------------------------
+# Term constructors
+# ------------------------------------------------------------
+
+DEFINE var_term == id ;           # de Bruijn index is itself
+
+DEFINE Bool_term == t_Bool ;
+DEFINE Nat_term  == t_Nat ;
+DEFINE t0_term   == t_t0 ;
+DEFINE t1_term   == t_t1 ;
+
+DEFINE true_term  == t_true ;
+DEFINE false_term == t_false ;
+DEFINE zero_term  == t_zero ;
+DEFINE nil_term   == t_nil ;
+
+DEFINE pi_term     == t_pi node2 ;        # A B -- [jc_pi A B]
+DEFINE lam_term    == t_lam node1 ;       # M -- [jc_lam M]
+DEFINE app_term    == t_app node2 ;       # f a -- [jc_app f a]
+DEFINE sigma_term  == t_sigma node2 ;     # A B -- [jc_sigma A B]
+DEFINE pair_term   == t_pair node2 ;      # a b -- [jc_pair a b]
+DEFINE fst_term    == t_fst node1 ;       # p -- [jc_fst p]
+DEFINE snd_term    == t_snd node1 ;       # p -- [jc_snd p]
+DEFINE suc_term    == t_suc node1 ;       # n -- [jc_suc n]
+DEFINE list_type   == t_list node1 ;      # A -- [jc_list A]
+DEFINE cons_term   == t_cons node2 ;      # x xs -- [jc_cons x xs]
+
+DEFINE boolrec_term == t_boolrec node4 ;  # m tt ff b
+DEFINE natrec_term  == t_natrec node4 ;   # m z s n
+DEFINE listrec_term == t_listrec node4 ;  # m n c xs
+
+# ------------------------------------------------------------
+# Node recognizers
+# ------------------------------------------------------------
+
+DEFINE pi_node?     == t_pi node_kind? ;
+DEFINE lam_node?    == t_lam node_kind? ;
+DEFINE app_node?    == t_app node_kind? ;
+DEFINE sigma_node?  == t_sigma node_kind? ;
+DEFINE pair_node?   == t_pair node_kind? ;
+DEFINE fst_node?    == t_fst node_kind? ;
+DEFINE snd_node?    == t_snd node_kind? ;
+DEFINE suc_node?    == t_suc node_kind? ;
+DEFINE boolrec_node? == t_boolrec node_kind? ;
+DEFINE natrec_node?  == t_natrec node_kind? ;
+DEFINE listrec_node? == t_listrec node_kind? ;
+DEFINE list_node?    == t_list node_kind? ;
+DEFINE cons_node?    == t_cons node_kind? ;
+
+# ------------------------------------------------------------
+# Accessors
+# ------------------------------------------------------------
+
+DEFINE pi_dom    == arg1 ;
+DEFINE pi_cod    == arg2 ;
+
+DEFINE lam_body  == arg1 ;
+
+DEFINE app_fun   == arg1 ;
+DEFINE app_arg   == arg2 ;
+
+DEFINE sigma_dom == arg1 ;
+DEFINE sigma_cod == arg2 ;
+
+DEFINE pair_fst  == arg1 ;
+DEFINE pair_snd  == arg2 ;
+
+DEFINE fst_arg   == arg1 ;
+DEFINE snd_arg   == arg1 ;
+
+DEFINE suc_pred  == arg1 ;
+
+DEFINE boolrec_motive == arg1 ;
+DEFINE boolrec_true   == arg2 ;
+DEFINE boolrec_false  == arg3 ;
+DEFINE boolrec_bool   == arg4 ;
+
+DEFINE natrec_motive == arg1 ;
+DEFINE natrec_zero   == arg2 ;
+DEFINE natrec_step   == arg3 ;
+DEFINE natrec_nat    == arg4 ;
+
+DEFINE listrec_motive == arg1 ;
+DEFINE listrec_nil    == arg2 ;
+DEFINE listrec_cons   == arg3 ;
+DEFINE listrec_list   == arg4 ;
+
+DEFINE list_elem_type == arg1 ;
+
+DEFINE cons_head == arg1 ;
+DEFINE cons_tail == arg2 ;
+
+# ------------------------------------------------------------
+# term env -- env field
+# term env -- env field1 field2 ...
+# ------------------------------------------------------------
+
+DEFINE node_env_field1 ==
+    swap dup arg1 swap drop
+;
+
+DEFINE node_env_fields2 ==
+    swap
+    dup arg1 swap
+    dup arg2 swap drop
+;
+
+DEFINE node_env_fields3 ==
+    swap
+    dup arg1 swap
+    dup arg2 swap
+    dup arg3 swap drop
+;
+
+DEFINE node_env_fields4 ==
+    swap
+    dup arg1 swap
+    dup arg2 swap
+    dup arg3 swap
+    dup arg4 swap drop
+;

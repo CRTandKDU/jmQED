@@ -1,0 +1,92 @@
+# compat.joy -*- mode:joy -*-
+# Implementation-specific shims for our Joy interpreter.
+
+# ------------------------------------------------------------
+# Basic type predicates
+# ------------------------------------------------------------
+
+DEFINE var?    == intp ;
+DEFINE node?   == listp ;
+DEFINE symbol? == symp ;
+
+# A constant term is currently a bare symbol:
+# jc_Bool, jc_Nat, jc_zero, jc_true, etc.
+DEFINE const? == symp ;
+
+# ------------------------------------------------------------
+# Small list constructors
+# ------------------------------------------------------------
+
+DEFINE list1 == [] cons ;
+DEFINE list2 == [] cons swap swons ;
+DEFINE list3 == [] cons swap swons swap swons ;
+DEFINE list4 == [list3] dip append ;
+DEFINE list5 == [list4] dip append ;
+
+
+# ------------------------------------------------------------
+# Node constructors helpers
+#
+# node1 : child tag          -- [tag child]
+# node2 : a b tag            -- [tag a b]
+# node3 : a b c tag          -- [tag a b c]
+# node4 : a b c d tag        -- [tag a b c d]
+# ------------------------------------------------------------
+
+DEFINE node1 == swap list2 ;
+
+DEFINE node2 ==
+    swap [swap] dip list3
+;
+
+DEFINE node3 ==
+    swap [swap] dip [[swap] dip] dip list4
+;
+
+DEFINE node4 ==
+    swap [swap] dip [[swap] dip] dip [[[swap] dip] dip] dip list5
+;
+
+# ------------------------------------------------------------
+# Non-empty node test
+# term -- bool
+# ------------------------------------------------------------
+
+DEFINE nonempty_node? ==
+    [dup node?]
+    [null not]
+    [pop false]
+    ifte
+;
+
+# ------------------------------------------------------------
+# node_kind?
+# term tag -- bool
+#
+# True iff term is a non-empty list whose head is tag.
+# ------------------------------------------------------------
+
+DEFINE node_kind? ==
+    [over nonempty_node?]
+    [[first] dip =]
+    [pop pop false]
+    ifte
+;
+
+# ------------------------------------------------------------
+# Simple fields
+#
+# These assume the term is already known to be a node.
+# ------------------------------------------------------------
+
+DEFINE arg1 == 1 at ;
+DEFINE arg2 == 2 at ;
+DEFINE arg3 == 3 at ;
+DEFINE arg4 == 4 at ;
+
+# ------------------------------------------------------------
+# Minimal printing for Milestone 1
+# ------------------------------------------------------------
+
+DEFINE pp_term == put ;
+DEFINE nl      == newline ;

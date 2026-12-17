@@ -1,0 +1,71 @@
+# values.joy
+# NbE value representation.
+
+# ------------------------------------------------------------
+# Value node tags
+# ------------------------------------------------------------
+
+DEFINE t_v_lam   == [jc_v_lam] first ;
+DEFINE t_v_pi    == [jc_v_pi] first ;
+DEFINE t_v_sigma == [jc_v_sigma] first ;
+DEFINE t_v_list  == [jc_v_list] first ;
+DEFINE t_v_pair  == [jc_v_pair] first ;
+DEFINE t_v_suc   == [jc_v_suc] first ;
+DEFINE t_v_cons  == [jc_v_cons] first ;
+DEFINE t_v_app   == [jc_v_app] first ;
+DEFINE t_v_ne    == [jc_v_ne] first ;
+
+# ------------------------------------------------------------
+# Value constructors
+# ------------------------------------------------------------
+
+DEFINE v_lam   == t_v_lam node1 ;      # clo -- [v_lam clo]
+DEFINE v_pi    == t_v_pi node2 ;       # A clo -- [v_pi A clo]
+DEFINE v_sigma == t_v_sigma node2 ;    # A clo -- [v_sigma A clo]
+DEFINE v_list  == t_v_list node1 ;     # A -- [v_list A]
+DEFINE v_pair  == t_v_pair node2 ;     # a b -- [v_pair a b]
+DEFINE v_suc   == t_v_suc node1 ;      # n -- [v_suc n]
+DEFINE v_cons  == t_v_cons node2 ;     # x xs -- [v_cons x xs]
+
+# Temporary stuck-application value.  This will be replaced by a
+# proper neutral representation later.
+DEFINE v_app   == t_v_app node2 ;      # f a -- [v_app f a]
+
+# ------------------------------------------------------------
+# Value recognizers
+# ------------------------------------------------------------
+
+DEFINE lam_value?   == t_v_lam node_kind? ;
+DEFINE pi_value?    == t_v_pi node_kind? ;
+DEFINE sigma_value? == t_v_sigma node_kind? ;
+DEFINE list_value?  == t_v_list node_kind? ;
+DEFINE pair_value?  == t_v_pair node_kind? ;
+DEFINE suc_value?   == t_v_suc node_kind? ;
+DEFINE cons_value?  == t_v_cons node_kind? ;
+DEFINE app_value?   == t_v_app node_kind? ;
+DEFINE ne_value?    == t_v_ne node_kind? ;
+
+DEFINE zero_value?  == t_zero = ;
+DEFINE true_value?  == t_true = ;
+DEFINE false_value? == t_false = ;
+DEFINE nil_value?   == t_nil = ;
+
+# ------------------------------------------------------------
+# Closures
+#
+# closure = [env body-term]
+# ------------------------------------------------------------
+
+DEFINE closure_env  == 0 at ;
+DEFINE closure_body == 1 at ;
+
+# ------------------------------------------------------------
+# Environments
+#
+# Environment is a list of values.
+# Head is the innermost binder, i.e. de Bruijn index 0.
+# ------------------------------------------------------------
+
+DEFINE env_empty   == [] ;
+DEFINE env_lookup  == swap at ;     # index env -- value
+DEFINE env_extend  == cons ;        # value env -- env'

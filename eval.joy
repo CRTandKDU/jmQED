@@ -1,0 +1,213 @@
+# eval.joy
+# Normalization-by-evaluation, first slice.
+
+# ------------------------------------------------------------
+# eval
+# term env -- value
+# ------------------------------------------------------------
+
+DEFINE eval ==
+    [over var?]
+    [swap at]
+    [eval_nonvar]
+    ifte
+;
+
+DEFINE eval_nonvar ==
+    [over const?]
+    [eval_const]
+    [eval_node]
+    ifte
+;
+
+
+DEFINE eval_const == drop ;
+
+# ------------------------------------------------------------
+# Node dispatch
+# ------------------------------------------------------------
+
+DEFINE eval_node ==
+    [over pi_node?]
+    [eval_pi]
+    [eval_node_1]
+    ifte
+;
+
+DEFINE eval_node_1 ==
+    [over lam_node?]
+    [eval_lam]
+    [eval_node_2]
+    ifte
+;
+
+DEFINE eval_node_2 ==
+    [over app_node?]
+    [eval_app]
+    [eval_node_3]
+    ifte
+;
+
+DEFINE eval_node_3 ==
+    [over suc_node?]
+    [eval_suc]
+    [eval_node_4]
+    ifte
+;
+
+DEFINE eval_node_4 ==
+    [over natrec_node?]
+    [eval_natrec]
+    [eval_node_default]
+    ifte
+;
+
+DEFINE t_eval_unimplemented == [jc_eval_unimplemented] first ;
+DEFINE t_stuck_natrec       == [jc_stuck_natrec] first ;
+
+DEFINE eval_node_default == drop drop t_eval_unimplemented ;
+
+DEFINE natrec_aux_neutral ==
+    drop drop drop drop drop t_stuck_natrec
+;
+
+
+# ------------------------------------------------------------
+# lam
+# [jc_lam body] env -- [jc_v_lam [env body]]
+# ------------------------------------------------------------
+
+DEFINE eval_lam ==
+    node_env_field1       # env body
+    list2                 # closure = [env body]
+    v_lam
+;
+
+# ------------------------------------------------------------
+# pi
+# [jc_pi A B] env -- [jc_v_pi (eval A env) [env B]]
+# ------------------------------------------------------------
+
+DEFINE eval_pi ==
+    node_env_fields2             # env A B
+    2 pick                       # env A B env
+    swap                         # env A env B
+    [rot [eval] dip] dip         # Aval env B
+    swap                         # Aval B env
+    [swap list2] dip             # Aval closure
+    v_pi
+;
+
+# ------------------------------------------------------------
+# app
+# [jc_app f a] env -- apply (eval f env) (eval a env)
+# ------------------------------------------------------------
+
+DEFINE eval_app ==
+    node_env_fields2             # env f a
+    2 pick                       # env f a env
+    swap                         # env f env a
+    [rot [eval] dip] dip         # fval env a
+    rot                          # env a fval
+    [swap eval] dip              # aval fval
+    swap                         # fval aval
+    apply_value
+;
+
+# ------------------------------------------------------------
+# suc
+# [jc_suc n] env -- [jc_v_suc (eval n env)]
+# ------------------------------------------------------------
+
+DEFINE eval_suc ==
+    node_env_field1              # env n
+    swap                         # n env
+    eval                         # nval
+    v_suc
+;
+
+# ------------------------------------------------------------
+# apply_value
+# fval aval -- result
+# ------------------------------------------------------------
+
+DEFINE apply_value ==
+    [over lam_value?]
+    [[arg1] dip apply_closure]
+    [v_app]
+    ifte
+;
+
+# ------------------------------------------------------------
+# apply_closure
+# closure arg -- value
+# ------------------------------------------------------------
+
+DEFINE apply_closure ==
+    swap                         # arg clo
+    dup closure_env              # arg clo env
+    swap                         # arg env clo
+    closure_body                 # arg env body
+    [cons] dip                   # env' body
+    swap                         # body env'
+    eval
+;
+
+# ------------------------------------------------------------
+# natrec
+# [jc_natrec m z s n] env -- value
+# ------------------------------------------------------------
+
+DEFINE eval_natrec ==
+    node_env_fields4             # env m z s n
+    4 pick                       # env m z s n env
+    eval                         # env m z s nval
+    natrec_aux
+;
+
+# env m z s nval -- value
+DEFINE natrec_aux ==
+    [dup zero_value?]
+    [natrec_aux_zero]
+    [natrec_aux_not_zero]
+    ifte
+;
+
+DEFINE natrec_aux_zero ==
+    drop                         # env m z s
+    drop                         # env m z
+    swap                         # env z m
+    drop                         # env z
+    swap                         # z env
+    eval
+;
+
+DEFINE natrec_aux_not_zero ==
+    [dup suc_value?]
+    [natrec_aux_suc]
+    [natrec_aux_neutral]
+    ifte
+;
+
+# env m z s [v_suc k] -- value
+DEFINE natrec_aux_suc ==
+    arg1                         # env m z s k
+
+    # Evaluate the step function s in the current environment,
+    # preserving s and k for the recursive call.
+    1 pick                       # env m z s k s
+    5 pick                       # env m z s k s env
+    eval                         # env m z s k sval
+
+    # Keep a copy of k for the step application after recursion.
+    1 pick                       # env m z s k sval k
+
+    # Recursive ih = natrec m z s k.
+    [[natrec_aux] dip] dip       # ih sval k
+
+    # Apply step to k, then to ih.
+    rot                          # sval k ih
+    [apply_value] dip            # step_k ih
+    apply_value
+;
+

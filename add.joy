@@ -1,0 +1,24 @@
+DEFINE one_term   == zero_term suc_term ;
+DEFINE two_term   == one_term suc_term ;
+DEFINE three_term == two_term suc_term ;
+DEFINE four_term  == three_term suc_term ;
+DEFINE five_term  == four_term suc_term ;
+
+# add = λm. λn. natrec (λ_. Nat) n (λk. λih. suc ih) m
+#
+# Context inside body:
+#   n = 0
+#   m = 1
+DEFINE add_term ==
+    Nat_term lam_term          # motive: λ_. Nat
+    0                          # zero case: n
+    0 suc_term lam_term lam_term
+                               # step: λk. λih. suc ih
+    1                          # target: m
+    natrec_term
+    lam_term lam_term
+;
+
+DEFINE add23_term ==
+    add_term two_term app_term three_term app_term
+;
