@@ -5,6 +5,10 @@
 
 #include "joy_internal.h"
 
+static void prim_clear(joy_vm_t *vm) {
+    vm->sp = vm->stack_floor;
+}
+
 /* ============================================================
  * Primitives
  * ============================================================ */
@@ -2040,7 +2044,7 @@ static void prim_load(joy_vm_t *vm) {
 }
 
 /* ============================================================
- * joyousQED -- Basic primitives for a very simple proof assistant
+ * joy-o'-qed -- Basic primitives for a very simple proof assistant
  * ============================================================ */
 static void prim_intp(joy_vm_t *vm) {
     joy_value_t v = joy_pop(vm);
@@ -2078,6 +2082,34 @@ static void prim_charp(joy_vm_t *vm) {
     joy_push(vm, joy_make_bool(v.type == JOY_CHAR));
 }
 
+/* Bidirectional Typing Kernel */
+/* See also: https://davidchristiansen.dk/tutorials/bidirectional.pdf */
+
+static void prim_assert(joy_vm_t *vm) {
+    joy_value_t v = joy_pop(vm);
+    if (vm->last_error != JOY_OK) return;
+
+    if (v.type != JOY_BOOLEAN) {
+        joy_error(vm, JOY_ERR_TYPE, "assert expects boolean");
+        return;
+    }
+
+    if (!v.data.b) {
+        joy_error(vm, JOY_ERR_ARG, "assertion failed");
+    }
+}
+
+static void prim_fail(joy_vm_t *vm) {
+    joy_value_t v = joy_pop(vm);
+    if (vm->last_error != JOY_OK) return;
+
+    if (v.type == JOY_STRING && v.data.s) {
+        joy_error(vm, JOY_ERR_ARG, v.data.s);
+    } else {
+        joy_error(vm, JOY_ERR_ARG, "fail");
+    }
+}
+
 /* ============================================================
  * Registration
  * ============================================================ */
@@ -2091,6 +2123,7 @@ int joy_register_primitive(joy_vm_t *vm, const char *name, joy_prim_fn fn) {
 }
 
 void joy_register_all_primitives( joy_vm_t *vm ){
+  joy_register_primitive(vm, "clear", prim_clear);
   joy_register_primitive(vm, "dup", prim_dup);
   joy_register_primitive(vm, "over", prim_over);
   joy_register_primitive(vm, "dup2", prim_dup2);
@@ -2161,11 +2194,13 @@ void joy_register_all_primitives( joy_vm_t *vm ){
   joy_register_primitive(vm, "emit",    prim_emit);
   joy_register_primitive(vm, "load", prim_load);
 
-  /* joyousQED */
+  /* joy-o'-qed */
   joy_register_primitive(vm, "intp",    prim_intp);
   joy_register_primitive(vm, "listp",   prim_listp);
   joy_register_primitive(vm, "symp",    prim_symp);
   joy_register_primitive(vm, "boolp",   prim_boolp);
   joy_register_primitive(vm, "stringp", prim_stringp);
   joy_register_primitive(vm, "charp",   prim_charp);  
+  joy_register_primitive(vm, "assert", prim_assert);
+  joy_register_primitive(vm, "fail",   prim_fail);
 }

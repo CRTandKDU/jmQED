@@ -1,0 +1,47 @@
+# contexts.joy
+# A context is a list of types.
+# Head is the innermost binder, i.e. de Bruijn index 0.
+
+DEFINE ctx_empty  == [] ;
+
+# ctx type -- ctx'
+DEFINE ctx_extend == swap cons ;
+
+# ctx index -- type
+DEFINE ctx_lookup == at ;
+
+# ctx node -- ctx field1 field2
+DEFINE ctx_node_fields2 ==
+    dup arg1 swap
+    dup arg2 swap drop
+;
+
+# ------------------------------------------------------------
+# ctx_env : ctx -- env
+#
+# Turn a typing context into an NbE environment of neutral values.
+# If ctx has length n, index i maps to neutral level n - 1 - i.
+# ------------------------------------------------------------
+
+DEFINE ctx_env ==
+    dup length 1 -
+    ctx_env_aux
+;
+
+# ctx level -- env
+DEFINE ctx_env_aux ==
+    [over null]
+    [drop drop []]
+    [ctx_env_step]
+    ifte
+;
+
+DEFINE ctx_env_step ==
+    over uncons drop       # ctx level rest
+    1 pick                 # ctx level rest level
+
+    [rot drop swap 1 - ctx_env_aux] dip
+                           # env-rest level
+
+    v_ne swap cons         # [neutral level | env-rest]
+;

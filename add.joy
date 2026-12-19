@@ -1,3 +1,19 @@
+# conv_values : level value value -- bool
+DEFINE conv_values ==
+    2 pick quote              # level u v-term
+    2 pick swap [quote] dip   # level u-term v-term
+    rot drop
+    =
+;
+
+# conv0 : value1 value2 -- bool
+DEFINE conv0 ==
+    swap [0 quote] dip
+    swap [0 quote] dip
+    =
+;
+
+
 DEFINE one_term   == zero_term suc_term ;
 DEFINE two_term   == one_term suc_term ;
 DEFINE three_term == two_term suc_term ;
@@ -31,3 +47,7 @@ DEFINE five_norm  == five_term [] eval quote0 ;
 DEFINE test_add_norm ==
     add23_norm five_norm =
 ;
+
+five_term [] eval
+add23_term [] eval
+

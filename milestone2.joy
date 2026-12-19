@@ -1,0 +1,38 @@
+"compat.joy"   load
+"terms.joy"    load
+"values.joy"   load
+"eval.joy"     load
+"readback.joy" load
+"contexts.joy" load
+"check.joy"    load
+;
+
+DEFINE app_test_ctx ==
+    ctx_empty
+    Nat_term Nat_term pi_term ctx_extend   # f : Nat -> Nat
+    Nat_term ctx_extend                    # x : Nat  (innermost, index 0)
+;
+
+DEFINE app_test_term ==
+    1 0 app_term
+;
+
+DEFINE bad_app_ctx ==
+    ctx_empty
+    Nat_term Nat_term pi_term ctx_extend   # f : Nat -> Nat
+    Bool_term ctx_extend                   # x : Bool (index 0)
+;
+
+[] Nat_term infer t0_term =
+[] Bool_term infer t0_term =
+[] t0_term infer t1_term =
+[] t1_term infer t2_term =
+
+ctx_empty Nat_term ctx_extend 0 infer Nat_term =
+
+[] zero_term suc_term Nat_term check
+[] 0 lam_term Nat_term Nat_term pi_term check
+
+app_test_ctx app_test_term infer Nat_term =
+
+# bad_app_ctx 1 0 app_term infer

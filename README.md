@@ -1,1 +1,1 @@
-# jmQED
+# The Joy of QED

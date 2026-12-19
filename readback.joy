@@ -1,0 +1,223 @@
+# readback.joy
+# quote : value level -- term
+#
+# Level convention:
+#   level is the number of binders currently in scope.
+#   A neutral variable with level k is read back as de Bruijn index:
+#       level - k - 1
+
+DEFINE t_quote_unimplemented == [jc_quote_unimplemented] first ;
+
+# ------------------------------------------------------------
+# Main dispatcher
+# ------------------------------------------------------------
+
+DEFINE quote ==
+    [over symp]
+    [quote_const]
+    [quote_1]
+    ifte
+;
+
+# Constants, sorts, and constructors evaluate to themselves.
+DEFINE quote_const == drop ;
+
+DEFINE quote_1 ==
+    [over ne_value?]
+    [quote_ne]
+    [quote_2]
+    ifte
+;
+
+DEFINE quote_2 ==
+    [over suc_value?]
+    [quote_suc]
+    [quote_3]
+    ifte
+;
+
+DEFINE quote_3 ==
+    [over cons_value?]
+    [quote_cons]
+    [quote_4]
+    ifte
+;
+
+DEFINE quote_4 ==
+    [over pair_value?]
+    [quote_pair]
+    [quote_5]
+    ifte
+;
+
+DEFINE quote_5 ==
+    [over list_value?]
+    [quote_list_type]
+    [quote_6]
+    ifte
+;
+
+DEFINE quote_6 ==
+    [over app_value?]
+    [quote_app]
+    [quote_7]
+    ifte
+;
+
+DEFINE quote_7 ==
+    [over lam_value?]
+    [quote_lam]
+    [quote_8]
+    ifte
+;
+
+DEFINE quote_8 ==
+    [over pi_value?]
+    [quote_pi]
+    [quote_9]
+    ifte
+;
+
+DEFINE quote_9 ==
+    [over sigma_value?]
+    [quote_sigma]
+    [quote_default]
+    ifte
+;
+
+DEFINE quote_default ==
+    drop drop t_quote_unimplemented
+;
+
+# ------------------------------------------------------------
+# Neutral variables
+# ------------------------------------------------------------
+
+DEFINE quote_ne ==
+    [arg1] dip          # k level
+    swap -              # level - k
+    1 -                 # level - k - 1
+;
+
+# ------------------------------------------------------------
+# Constructor-like values
+# ------------------------------------------------------------
+
+DEFINE quote_suc ==
+    [arg1] dip
+    quote
+    suc_term
+;
+
+DEFINE quote_list_type ==
+    [arg1] dip
+    quote
+    list_type
+;
+
+# ------------------------------------------------------------
+# Two-field values: cons, pair, app
+#
+# value level -- field1-term field2-term
+# ------------------------------------------------------------
+
+DEFINE quote_two_fields ==
+    node_env_fields2        # level a b
+
+    2 pick quote            # level a b-term
+
+    2 pick swap             # level a level b-term
+    [quote] dip             # level a-term b-term
+
+    rot drop                # a-term b-term
+;
+
+DEFINE quote_cons ==
+    quote_two_fields
+    cons_term
+;
+
+DEFINE quote_pair ==
+    quote_two_fields
+    pair_term
+;
+
+DEFINE quote_app ==
+    quote_two_fields
+    app_term
+;
+
+# ------------------------------------------------------------
+# Lambdas
+#
+# [v_lam clo] level -- [lam body-term]
+# ------------------------------------------------------------
+
+DEFINE quote_lam ==
+    [arg1] dip              # clo level
+
+    dup v_ne                # clo level fresh
+    swap                    # clo fresh level
+    [apply_closure] dip     # body-value level
+
+    1 +                     # body-value level+1
+    quote
+
+    lam_term
+;
+
+# ------------------------------------------------------------
+# Pi
+#
+# [v_pi A clo] level -- [pi A-term B-term]
+# ------------------------------------------------------------
+
+DEFINE quote_pi ==
+    node_env_fields2        # level A clo
+
+    2 pick                  # level A clo level
+    2 roll                  # level clo level A
+    swap                    # level clo A level
+    quote                   # level clo A-term
+
+    2 pick                  # level clo A-term level
+    v_ne                    # level clo A-term fresh
+
+    2 roll                  # level A-term fresh clo
+    swap                    # level A-term clo fresh
+    apply_closure           # level A-term body-value
+
+    2 pick 1 +              # level A-term body-value level+1
+    quote                   # level A-term body-term
+
+    rot drop                # A-term body-term
+    pi_term
+;
+
+# ------------------------------------------------------------
+# Sigma
+#
+# [v_sigma A clo] level -- [sigma A-term B-term]
+# ------------------------------------------------------------
+
+DEFINE quote_sigma ==
+    node_env_fields2        # level A clo
+
+    2 pick                  # level A clo level
+    2 roll                  # level clo level A
+    swap                    # level clo A level
+    quote                   # level clo A-term
+
+    2 pick                  # level clo A-term level
+    v_ne                    # level clo A-term fresh
+
+    2 roll                  # level A-term fresh clo
+    swap                    # level A-term clo fresh
+    apply_closure           # level A-term body-value
+
+    2 pick 1 +              # level A-term body-value level+1
+    quote                   # level A-term body-term
+
+    rot drop                # A-term body-term
+    sigma_term
+;

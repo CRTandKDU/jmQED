@@ -9,20 +9,26 @@
 /* ============================================================
  * Parser
  * ============================================================ */
- void skip_ws(joy_parser_t *p) {
-  while (p->src[p->pos]) {
-    char c = p->src[p->pos];
-    if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
-      p->pos++;
-    } else if (c == '#') {
-      while (p->src[p->pos] && p->src[p->pos] != '\n') p->pos++;
-    } else {
-      break;
+void skip_ws(joy_parser_t *p) {
+    for (;;) {
+        while (p->src[p->pos] &&
+               (p->src[p->pos] == ' '  ||
+                p->src[p->pos] == '\t' ||
+                p->src[p->pos] == '\n' ||
+                p->src[p->pos] == '\r')) {
+            p->pos++;
+        }
+        if (p->src[p->pos] == '#') {
+            while (p->src[p->pos] && p->src[p->pos] != '\n') {
+                p->pos++;
+            }
+            continue;
+        }
+        break;
     }
-  }
 }
 
- int parse_int(joy_parser_t *p, int64_t *out) {
+int parse_int(joy_parser_t *p, int64_t *out) {
   size_t start = p->pos;
   if (p->src[p->pos] == '-') p->pos++;
   if (p->src[p->pos] < '0' || p->src[p->pos] > '9') {
@@ -354,6 +360,7 @@ joy_form_t parse_form(joy_parser_t *p)
                 (n == 2 && (list->head.type != JOY_SYMBOL ||
                             strcmp(joy_symbol_name(vm, list->head.data.sym),
                                    "DEFINE") != 0))) {
+              fprintf( stderr, "symbol name: %s\n", joy_symbol_name(vm, list->head.data.sym) );
                 joy_error(vm, JOY_ERR_PARSE, "malformed definition header");
                 joy_root_release(vm, frame);
                 return form;

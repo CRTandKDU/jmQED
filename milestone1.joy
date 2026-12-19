@@ -1,0 +1,59 @@
+"compat.joy"   load
+"terms.joy"    load
+"values.joy"   load
+"eval.joy"     load
+"readback.joy" load
+;
+
+DEFINE conv_values ==
+    2 pick quote              
+    2 pick swap [quote] dip   
+    rot drop
+    =
+;
+
+# conv0 : value1 value2 -- bool
+DEFINE conv0 ==
+    swap [0 quote] dip
+    swap [0 quote] dip
+    =
+;
+
+
+DEFINE one_term   == zero_term suc_term ;
+DEFINE two_term   == one_term suc_term ;
+DEFINE three_term == two_term suc_term ;
+DEFINE four_term  == three_term suc_term ;
+DEFINE five_term  == four_term suc_term ;
+
+# add = λm. λn. natrec (λ_. Nat) n (λk. λih. suc ih) m
+#
+# Context inside body:
+#   n = 0
+#   m = 1
+DEFINE add_term ==
+    Nat_term lam_term          # motive: λ_. Nat
+    0                          # zero case: n
+    0 suc_term lam_term lam_term
+                               # step: λk. λih. suc ih
+    1                          # target: m
+    natrec_term
+    lam_term lam_term
+;
+
+DEFINE add23_term ==
+    add_term two_term app_term three_term app_term
+;
+
+DEFINE quote0 == 0 quote ;
+
+DEFINE add23_norm == add23_term [] eval quote0 ;
+DEFINE five_norm  == five_term [] eval quote0 ;
+
+DEFINE test_add_norm ==
+    add23_norm five_norm =
+;
+
+five_term [] eval
+add23_term [] eval
+conv0 # Should leave true on stack

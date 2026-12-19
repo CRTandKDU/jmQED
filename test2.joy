@@ -1,0 +1,10 @@
+"compat.joy"   load ;
+"terms.joy"    load ;
+"values.joy"   load ;
+"eval.joy"     load ;
+"readback.joy" load ;
+"contexts.joy" load ;
+"check.joy"    load ;
+
+
+[] Nat_term infer t0_term =

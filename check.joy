@@ -1,0 +1,223 @@
+# check.joy
+# Bidirectional type checking.
+
+# For now, type equality is structural equality.
+# Later this becomes NbE conversion.
+DEFINE type_equal == = ;
+
+# ------------------------------------------------------------
+# infer : ctx term -- type
+# ------------------------------------------------------------
+
+DEFINE infer ==
+    [dup intp]
+    [infer_var]
+    [infer_nonvar]
+    ifte
+;
+
+DEFINE infer_var ==
+    at
+;
+
+DEFINE infer_nonvar ==
+    [dup symp]
+    [infer_const]
+    [infer_node]
+    ifte
+;
+
+# ------------------------------------------------------------
+# Constants
+# ------------------------------------------------------------
+
+DEFINE infer_const ==
+    [dup t_Bool =]
+    [drop drop t_t0]
+    [infer_const_1]
+    ifte
+;
+
+DEFINE infer_const_1 ==
+    [dup t_Nat =]
+    [drop drop t_t0]
+    [infer_const_2]
+    ifte
+;
+
+DEFINE infer_const_2 ==
+    [dup t_t0 =]
+    [drop drop t_t1]
+    [infer_const_3]
+    ifte
+;
+
+DEFINE infer_const_3 ==
+    [dup t_t1 =]
+    [drop drop t_t2]
+    [infer_const_4]
+    ifte
+;
+
+DEFINE infer_const_4 ==
+    [dup t_true =]
+    [drop drop t_Bool]
+    [infer_const_5]
+    ifte
+;
+
+DEFINE infer_const_5 ==
+    [dup t_false =]
+    [drop drop t_Bool]
+    [infer_const_6]
+    ifte
+;
+
+DEFINE infer_const_6 ==
+    [dup t_zero =]
+    [drop drop t_Nat]
+    [infer_const_default]
+    ifte
+;
+
+DEFINE infer_const_default ==
+    drop drop "infer: unknown constant" fail
+;
+
+# ------------------------------------------------------------
+# Nodes
+# ------------------------------------------------------------
+
+DEFINE infer_node ==
+    [dup suc_node?]
+    [infer_suc]
+    [infer_node_1]
+    ifte
+;
+
+DEFINE infer_node_1 ==
+    [dup app_node?]
+    [infer_app]
+    [infer_node_default]
+    ifte
+;
+
+# [jc_suc n] : Nat, provided n : Nat
+DEFINE infer_suc ==
+    dup arg1              # ctx suc-node n
+    swap drop             # ctx n
+    Nat_term check        # check n : Nat
+    Nat_term              # result type
+;
+
+DEFINE infer_node_default ==
+    drop drop "infer: unsupported term" fail
+;
+
+# ------------------------------------------------------------
+# infer_app : ctx [app f a] -- type
+# ------------------------------------------------------------
+
+DEFINE infer_app ==
+    ctx_node_fields2       # ctx f a
+
+    # Infer f while preserving ctx and a.
+    2 pick
+    [[infer] dip] dip
+    rot rot                # ctx f-type a
+
+    [1 pick pi_node?]
+    [infer_app_pi]
+    [infer_app_fail]
+    ifte
+;
+
+DEFINE infer_app_fail ==
+    drop drop drop "infer: application requires pi type" fail
+;
+
+DEFINE infer_app_pi ==
+    # ctx f-type a
+    1 pick
+    dup arg1 swap
+    dup arg2 swap drop     # ctx f-type a A B
+
+    3 roll drop            # ctx a A B
+
+    # Check a : A, preserving ctx a A B.
+    3 pick 3 pick 3 pick
+    check                  # ctx a A B
+
+    swap drop              # ctx a B
+    instantiate
+;
+
+# ------------------------------------------------------------
+# check : ctx term type --
+# ------------------------------------------------------------
+
+DEFINE check ==
+    [over lam_node?]
+    [check_lam]
+    [check_by_infer]
+    ifte
+;
+
+DEFINE check_by_infer ==
+    [infer] dip           # inferred-type expected-type
+    type_equal
+    assert
+;
+
+DEFINE check_lam ==
+    [dup pi_node?]
+    [check_lam_pi]
+    [check_lam_fail]
+    ifte
+;
+
+DEFINE check_lam_fail ==
+    drop drop drop "check: lambda requires pi type" fail
+;
+
+# ctx [jc_lam body] [jc_pi A B] --
+DEFINE check_lam_pi ==
+    dup arg1              # ctx lam pi A
+    3 roll                # lam pi A ctx
+    cons                  # lam pi ctx'
+
+    2 pick arg1           # lam pi ctx' body
+    2 pick arg2           # lam pi ctx' body B
+
+    4 roll drop           # pi ctx' body B
+    3 roll drop           # ctx' body B
+
+    check
+;
+
+# ------------------------------------------------------------
+# instantiate : ctx arg body -- type
+#
+# Evaluate `body` in the context environment extended with the
+# value of `arg`, then quote back at the original context level.
+# ------------------------------------------------------------
+
+DEFINE instantiate ==
+    2 pick length          # ctx arg body n
+    3 pick ctx_env         # ctx arg body n env
+
+    4 roll drop            # arg body n env
+
+    dup                    # arg body n env env
+    4 roll                 # body n env env arg
+    swap                   # body n env arg env
+    eval                   # body n env arg-value
+
+    swap cons              # body n env'
+
+    2 roll                 # n env' body
+    swap                   # n body env'
+    eval                   # n body-value
+
+    swap quote             # type
+;
