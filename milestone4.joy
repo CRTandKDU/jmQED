@@ -27,3 +27,9 @@ zero_term nil_term cons_term [] eval quote0
     zero_term nil_term cons_term =
 
 dep_ctx 0 snd_term infer 0 fst_term =
+
+#
+
+[] Nat_term Nat_term type_equal_ctx
+[] 0 lam_term Nat_term app_term Nat_term type_equal_ctx
+[] Bool_term Nat_term type_equal_ctx

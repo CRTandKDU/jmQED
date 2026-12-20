@@ -169,8 +169,13 @@ DEFINE check_1 ==
     [over pair_node?] [check_pair] [check_by_infer] ifte
 ;
 
-
 DEFINE check_by_infer ==
+    2 pick [[infer] dip] dip rot rot   # ctx inferred expected
+    type_equal_ctx
+    assert
+;
+
+DEFINE check_by_infer_struct ==
     [infer] dip           # inferred-type expected-type
     type_equal
     assert
@@ -356,4 +361,26 @@ DEFINE check_pair_sigma ==
     [2 pick [instantiate] dip swap] dip # ctx B[a] b
     swap                               # ctx b B[a]
     check
+;
+
+# ------------------------------------------------------------
+# Changing type_equal to use NbE rather than struct
+# ------------------------------------------------------------
+DEFINE conv_values ==
+    2 pick quote              # level u v-term
+    2 pick swap [quote] dip   # level u-term v-term
+    rot drop
+    =
+;
+
+# type_equal_ctx : ctx type1 type2 -- bool
+DEFINE type_equal_ctx ==
+    2 pick length          # ctx A B n
+    3 pick ctx_env         # ctx A B n env
+    4 roll drop            # A B n env
+
+    dup 4 roll swap eval   # B n env Aval
+    1 pick 4 roll swap eval # n env Aval Bval
+    2 roll drop            # n Aval Bval
+    conv_values
 ;
