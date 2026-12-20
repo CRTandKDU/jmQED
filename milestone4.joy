@@ -1,0 +1,29 @@
+"compat.joy"   load
+"terms.joy"    load
+"values.joy"   load
+"eval.joy"     load
+"readback.joy" load
+"contexts.joy" load
+"check.joy"    load
+;
+
+DEFINE dep_sigma == t0_term 0 sigma_term ;
+DEFINE dep_ctx   == ctx_empty dep_sigma ctx_extend ;
+
+# Closed computations (note the [] eval)
+zero_term true_term pair_term [] eval quote0
+    zero_term true_term pair_term =
+
+zero_term true_term pair_term fst_term [] eval quote0
+    zero_term =
+
+zero_term true_term pair_term snd_term [] eval quote0
+    true_term =
+
+Nat_term list_type [] eval quote0
+    Nat_term list_type =
+
+zero_term nil_term cons_term [] eval quote0
+    zero_term nil_term cons_term =
+
+dep_ctx 0 snd_term infer 0 fst_term =

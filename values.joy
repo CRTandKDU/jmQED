@@ -77,3 +77,16 @@ DEFINE v_ne == t_v_ne node1 ;        # level -- [jc_v_ne level]
 DEFINE ne_value? == t_v_ne node_kind? ;
 
 DEFINE ne_level == arg1 ;
+
+# ------------------------------------------------------------
+# Pair tags and constructors
+# ------------------------------------------------------------
+
+DEFINE t_v_fst == [jc_v_fst] first ;
+DEFINE t_v_snd == [jc_v_snd] first ;
+
+DEFINE v_fst == t_v_fst node1 ;
+DEFINE v_snd == t_v_snd node1 ;
+
+DEFINE fst_value? == t_v_fst node_kind? ;
+DEFINE snd_value? == t_v_snd node_kind? ;

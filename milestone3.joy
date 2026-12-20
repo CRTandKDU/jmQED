@@ -1,0 +1,22 @@
+"compat.joy"   load
+"terms.joy"    load
+"values.joy"   load
+"eval.joy"     load
+"readback.joy" load
+"contexts.joy" load
+"check.joy"    load
+;
+
+# formation (both true)
+[] Nat_term Nat_term pi_term infer t0_term =
+[] Nat_term Bool_term sigma_term infer t0_term =
+
+# pair checking : (zero, true) : Nat * Bool (empty stack no error)
+[] zero_term true_term pair_term Nat_term Bool_term sigma_term check
+
+# projections, with p : Nat * Bool in context (both true)
+ctx_empty Nat_term Bool_term sigma_term ctx_extend
+0 fst_term infer Nat_term =
+
+ctx_empty Nat_term Bool_term sigma_term  ctx_extend
+    0 snd_term infer Bool_term =

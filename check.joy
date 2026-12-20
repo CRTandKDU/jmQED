@@ -89,18 +89,24 @@ DEFINE infer_const_default ==
 # ------------------------------------------------------------
 
 DEFINE infer_node ==
-    [dup suc_node?]
-    [infer_suc]
-    [infer_node_1]
-    ifte
+    [dup suc_node?]   [infer_suc]   [infer_node_1] ifte
+;
+DEFINE infer_node_1 ==
+    [dup app_node?]   [infer_app]   [infer_node_2] ifte
+;
+DEFINE infer_node_2 ==
+    [dup pi_node?]    [infer_pi]    [infer_node_3] ifte
+;
+DEFINE infer_node_3 ==
+    [dup sigma_node?] [infer_sigma] [infer_node_4] ifte
+;
+DEFINE infer_node_4 ==
+    [dup fst_node?]   [infer_fst]   [infer_node_5] ifte
+;
+DEFINE infer_node_5 ==
+    [dup snd_node?]   [infer_snd]   [infer_node_default] ifte
 ;
 
-DEFINE infer_node_1 ==
-    [dup app_node?]
-    [infer_app]
-    [infer_node_default]
-    ifte
-;
 
 # [jc_suc n] : Nat, provided n : Nat
 DEFINE infer_suc ==
@@ -157,11 +163,12 @@ DEFINE infer_app_pi ==
 # ------------------------------------------------------------
 
 DEFINE check ==
-    [over lam_node?]
-    [check_lam]
-    [check_by_infer]
-    ifte
+    [over lam_node?]  [check_lam]  [check_1] ifte
 ;
+DEFINE check_1 ==
+    [over pair_node?] [check_pair] [check_by_infer] ifte
+;
+
 
 DEFINE check_by_infer ==
     [infer] dip           # inferred-type expected-type
@@ -220,4 +227,133 @@ DEFINE instantiate ==
     eval                   # n body-value
 
     swap quote             # type
+;
+
+# ------------------------------------------------------------
+# universe helpers
+# ------------------------------------------------------------
+
+# uni_level : universe -- int
+DEFINE uni_level ==
+    [dup t_t0 =] [drop 0] [uni_level_1] ifte
+;
+DEFINE uni_level_1 ==
+    [dup t_t1 =] [drop 1] [uni_level_2] ifte
+;
+DEFINE uni_level_2 ==
+    [dup t_t2 =] [drop 2] [uni_level_fail] ifte
+;
+DEFINE uni_level_fail ==
+    drop "not a universe" fail
+;
+
+# level_uni : int -- universe
+DEFINE level_uni ==
+    [dup 0 =] [drop t_t0] [level_uni_1] ifte
+;
+DEFINE level_uni_1 ==
+    [dup 1 =] [drop t_t1] [level_uni_2] ifte
+;
+DEFINE level_uni_2 ==
+    [dup 2 =] [drop t_t2] [level_uni_fail] ifte
+;
+DEFINE level_uni_fail ==
+    drop "universe level too high" fail
+;
+
+# uni_max : universe universe -- universe
+DEFINE uni_max ==
+    uni_level swap uni_level
+    [over over <] [swap drop] [drop] ifte
+    level_uni
+;
+
+# ------------------------------------------------------------
+# Type Formation
+# infer_pi    : ctx [pi A B] -- t0
+# infer_sigma : ctx [sigma A B] -- t0
+# ------------------------------------------------------------
+
+# ctx [pi A B] -- universe
+DEFINE infer_pi ==
+    ctx_node_fields2                 # ctx A B
+    2 pick 2 pick infer              # ctx A B UA
+    [rot rot ctx_extend swap infer] dip   # UB UA
+    uni_max
+;
+
+# ctx [sigma A B] -- universe
+DEFINE infer_sigma ==
+    ctx_node_fields2
+    2 pick 2 pick infer
+    [rot rot ctx_extend swap infer] dip
+    uni_max
+;
+
+# ------------------------------------------------------------
+# Projections
+# ------------------------------------------------------------
+
+# ctx [fst p] -- A
+DEFINE infer_fst ==
+    dup arg1 swap drop               # ctx p
+    infer                            # ptype
+    [dup sigma_node?]
+    [arg1]
+    [drop "infer: fst requires sigma type" fail]
+    ifte
+;
+
+# ctx [snd p] -- B[fst p]
+DEFINE infer_snd ==
+    dup arg1 swap drop               # ctx p
+    1 pick 1 pick infer              # ctx p ptype
+    [dup sigma_node?]
+    [infer_snd_ok]
+    [infer_snd_fail]
+    ifte
+;
+
+DEFINE infer_snd_ok ==
+    arg2                             # ctx p B
+    swap                             # ctx B p
+    fst_term                         # ctx B [fst p]
+    swap                             # ctx [fst p] B
+    instantiate
+;
+
+DEFINE infer_snd_fail ==
+    drop drop drop "infer: snd requires sigma type" fail
+;
+
+# ------------------------------------------------------------
+# Pair Checking
+# ------------------------------------------------------------
+
+DEFINE check_pair ==
+    [dup sigma_node?]
+    [check_pair_sigma]
+    [check_pair_fail]
+    ifte
+;
+
+DEFINE check_pair_fail ==
+    drop drop drop "check: pair requires sigma type" fail
+;
+
+# ctx [pair a b] [sigma A B] --
+DEFINE check_pair_sigma ==
+    1 pick
+    dup arg1 swap dup arg2 swap drop   # ctx pair sigma a b
+    2 pick
+    dup arg1 swap dup arg2 swap drop   # ctx pair sigma a b A B
+    4 roll drop                        # ctx pair a b A B
+    4 roll drop                        # ctx a b A B
+
+    4 pick 4 pick 3 pick check         # check a : A
+    swap drop                          # ctx a b B
+    swap                               # ctx a B b
+    [2 pick [instantiate] dip swap] dip # ctx B[a] b
+    swap                               # ctx b B[a]
+    check
 ;

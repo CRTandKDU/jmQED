@@ -22,6 +22,8 @@ DEFINE quote ==
 # Constants, sorts, and constructors evaluate to themselves.
 DEFINE quote_const == drop ;
 
+DEFINE quote0 == 0 quote ;
+
 DEFINE quote_1 ==
     [over ne_value?]
     [quote_ne]
@@ -79,10 +81,13 @@ DEFINE quote_8 ==
 ;
 
 DEFINE quote_9 ==
-    [over sigma_value?]
-    [quote_sigma]
-    [quote_default]
-    ifte
+    [over sigma_value?] [quote_sigma] [quote_10] ifte
+;
+DEFINE quote_10 ==
+    [over fst_value?] [quote_fst] [quote_11] ifte
+;
+DEFINE quote_11 ==
+    [over snd_value?] [quote_snd] [quote_default] ifte
 ;
 
 DEFINE quote_default ==
@@ -220,4 +225,12 @@ DEFINE quote_sigma ==
 
     rot drop                # A-term body-term
     sigma_term
+;
+
+DEFINE quote_fst ==
+    [arg1] dip quote fst_term
+;
+
+DEFINE quote_snd ==
+    [arg1] dip quote snd_term
 ;
