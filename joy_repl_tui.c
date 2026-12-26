@@ -350,7 +350,7 @@ static void init_colors(void)
     init_pair(3, COLOR_CYAN, bg);
     init_pair(4, COLOR_GREEN, bg);
     init_pair(5, COLOR_MAGENTA, bg);
-    init_pair(6, COLOR_BLACK, COLOR_CYAN);
+    init_pair(6, COLOR_BLACK, COLOR_BLUE);
     init_pair(7, COLOR_BLUE, bg);
     g_have_color = 1;
 }

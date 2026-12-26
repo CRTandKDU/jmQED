@@ -1,0 +1,51 @@
+"compat.joy"   load
+"terms.joy"    load
+"values.joy"   load
+"eval.joy"     load
+"readback.joy" load
+"contexts.joy" load
+"check.joy"    load
+;
+
+# comp : ∀ A B C : Type, (B -> C) -> (A -> B) -> A -> C
+# comp = λ A B C f g x. f (g x)
+# De Bruijn's layout
+# Binders,‍︁ outermost → innermost: A B C f g x.‌⁪︌ In the body the indices are:
+# x=0  g=1  f=2  C=3  B=4  A=5
+
+# Core Types
+
+# (B -> C) in ctx [C,B,A]
+DEFINE arrBC == 1 1 pi_term ;
+
+# (A -> B) in ctx [f,C,B,A]
+DEFINE arrAB == 3 3 pi_term ;
+
+# Π x:A. C   in ctx [g,f,C,B,A]
+DEFINE pi_x == 4 3 pi_term ;
+
+# Π g:(A->B). Π x:A. C   in ctx [f,C,B,A]
+DEFINE pi_g == arrAB pi_x pi_term ;
+
+# Π f:(B->C). ...        in ctx [C,B,A]
+DEFINE pi_f == arrBC pi_g pi_term ;
+
+# Π C:Type. ...          in ctx [B,A]
+DEFINE pi_C == t0_term pi_f pi_term ;
+
+# Π B:Type. ...          in ctx [A]
+DEFINE pi_B == t0_term pi_C pi_term ;
+
+# Π A:Type. ...          closed
+DEFINE comp_type == t0_term pi_B pi_term ;
+
+DEFINE comp_term ==
+    2 1 0 app_term app_term
+    lam_term lam_term lam_term lam_term lam_term lam_term
+;
+
+# Acceptance Test
+
+# the type is well-formed and lives in t1 (polymorphic over Type0)
+
+

@@ -1,4 +1,4 @@
-# check.joy
+# check.joy -*- mode:joy -*-
 # Bidirectional type checking.
 
 # For now, type equality is structural equality.
@@ -16,8 +16,17 @@ DEFINE infer ==
     ifte
 ;
 
+# ctx index -- type   (weakened to the full context)
+# DEFINE infer_var == at ;
+
 DEFINE infer_var ==
-    at
+    over length
+    2 pick 2 pick at
+    3 roll drop
+    2 pick 2 pick 1 - swap -
+    3 roll drop
+    rot
+    weaken_to
 ;
 
 DEFINE infer_nonvar ==

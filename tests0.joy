@@ -1,0 +1,54 @@
+# -*- mode:joy -*-
+"compat.joy"    load 
+"terms.joy"     load 
+"values.joy"    load 
+"eval.joy"      load 
+"readback.joy"  load 
+"contexts.joy"  load 
+"check.joy"     load 
+"signature.joy" load 
+;
+
+DEFINE test == dup emit newline swap assert drop ;
+
+# ---------- helper definitions ----------
+DEFINE one_term   == zero_term suc_term ;
+DEFINE two_term   == one_term suc_term ;
+DEFINE three_term == two_term suc_term ;
+DEFINE four_term  == three_term suc_term ;
+DEFINE five_term  == four_term suc_term ;
+
+DEFINE add_term ==
+    Nat_term lam_term
+    0
+    0 suc_term lam_term lam_term
+    1
+    natrec_term
+    lam_term lam_term
+;
+DEFINE add23_term == add_term two_term app_term three_term app_term ;
+
+DEFINE app_test_ctx ==
+    ctx_empty
+    Nat_term Nat_term pi_term ctx_extend   # f : Nat -> Nat
+    Nat_term ctx_extend                    # x : Nat  (index 0)
+;
+
+DEFINE dep_sigma == t0_term 0 sigma_term ;
+DEFINE dep_ctx   == ctx_empty dep_sigma ctx_extend ;
+
+DEFINE arrBC == 1 1 pi_term ;
+DEFINE arrAB == 3 3 pi_term ;
+DEFINE pi_x  == 4 3 pi_term ;
+DEFINE pi_g  == arrAB pi_x pi_term ;
+DEFINE pi_f  == arrBC pi_g pi_term ;
+DEFINE pi_C  == t0_term pi_f pi_term ;
+DEFINE pi_B  == t0_term pi_C pi_term ;
+DEFINE comp_type == t0_term pi_B pi_term ;
+DEFINE comp_term ==
+    2 1 0 app_term app_term
+    lam_term lam_term lam_term lam_term lam_term lam_term
+;
+
+clear
+

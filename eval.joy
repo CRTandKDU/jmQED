@@ -1,4 +1,4 @@
-# eval.joy
+# eval.joy -*- mode:joy -*-
 # Normalization by evaluation.
 
 DEFINE t_eval_unimplemented == [jc_eval_unimplemented] first ;
@@ -77,18 +77,32 @@ DEFINE eval_lam ==
 ;
 
 DEFINE eval_pi ==
-    node_env_fields2
-    2 pick swap [rot [eval] dip] dip
-    swap [swap list2] dip
+    node_env_fields2             # env A B
+    2 pick swap [rot [eval] dip] dip   # Aval env B
+    list2                        # Aval [env B]
     v_pi
 ;
 
 DEFINE eval_sigma ==
     node_env_fields2
     2 pick swap [rot [eval] dip] dip
-    swap [swap list2] dip
+    list2
     v_sigma
 ;
+
+# DEFINE eval_pi ==
+#     node_env_fields2
+#     2 pick swap [rot [eval] dip] dip
+#     swap [swap list2] dip
+#     v_pi
+# ;
+# 
+# DEFINE eval_sigma ==
+#     node_env_fields2
+#     2 pick swap [rot [eval] dip] dip
+#     swap [swap list2] dip
+#     v_sigma
+# ;
 
 # ------------------------------------------------------------
 # app

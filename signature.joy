@@ -1,0 +1,76 @@
+# signature.joy — globals, delta-unfolding, prelude self-audit -*- mode:joy -*-
+
+DEFINE nodef == [jc_nodef] first ;
+
+DEFINE sig-empty == [] ;
+
+# sig name type def -- sig'
+DEFINE sig-add == list3 swap cons ;
+
+# sig name -- entry-or-false
+DEFINE sig-find ==
+    [over null]
+    [drop drop false]
+    [sig-find-step]
+    ifte
+;
+
+DEFINE sig-find-step ==
+    [over first dup first 2 pick =]
+    [rot drop swap drop]
+    [drop swap rest swap sig-find]
+    ifte
+;
+
+# name -- entry-or-false
+DEFINE sig-entry == the-signature swap sig-find ;
+
+# ---------- prelude ----------
+DEFINE idNat_global == [jc_idNat] first ;
+DEFINE idNat_type   == Nat_term Nat_term pi_term ;
+DEFINE idNat_def    == 0 lam_term ;
+
+DEFINE constNat_global == [jc_constNat] first ;
+DEFINE constNat_type   == Nat_term Nat_term Nat_term pi_term pi_term ;
+DEFINE constNat_def    == 1 lam_term lam_term ;
+
+DEFINE applyNat_global == [jc_applyNat] first ;
+DEFINE applyNat_type   == Nat_term Nat_term pi_term Nat_term Nat_term pi_term pi_term ;
+DEFINE applyNat_def    == 1 0 app_term lam_term lam_term ;
+
+DEFINE the-signature ==
+    sig-empty
+    idNat_global    idNat_type    idNat_def    sig-add
+    constNat_global constNat_type constNat_def sig-add
+    applyNat_global applyNat_type applyNat_def sig-add
+;
+
+# ---------- delta-unfolding in eval ----------
+# const env -- value
+DEFINE eval_const ==
+    over sig-entry
+    [dup false =]
+    [drop drop]
+    [arg2 rot drop swap eval]
+    ifte
+;
+
+# ---------- global types in infer ----------
+# ctx const -- type
+DEFINE infer_const_default ==
+    dup sig-entry
+    [dup false =]
+    [drop drop drop "infer: unknown constant" fail]
+    [arg1 swap drop swap drop]
+    ifte
+;
+
+# ---------- self-audit ----------
+DEFINE audit-entry ==
+    dup arg2 swap arg1      # def type
+    [] rot rot              # [] def type
+    check
+    true
+;
+
+DEFINE self-audit == the-signature [audit-entry] map drop ;

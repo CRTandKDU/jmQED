@@ -1,0 +1,133 @@
+# -*- mode:joy -*-
+
+#  **ALL TESTS PASSED** — that's M4 green with a consolidated regression suite.︍⁠‍⁫︀
+# 
+# ## Status
+# 
+# | Milestone                                          | Content | State | ---                                 | --- | --- | M1 | terms / compat | ✔ | M2 |
+# | values / eval / readback / convert (`add 2 3 ≡ 5`) | ✔       | M3    | bidirectional                       |     |     |    |                |   |    |
+# | checking + dependent `comp`                        | ✔       | M4    | signature + δ-unfolding + prelude + |     |     |    |                |   |    |
+# | self-audit                                         | ✔       |       |                                     |     |     |    |                |   |    |
+# 
+# You now have a genuine little dependent-type kernel: NbE evaluation and
+# readback,︂⁠ bidirectional `infer`/`check`,⁠ de Bruijn weakening,‍⁠ universe-aware
+# `pi`/`sigma`,⁠ dependent application/projection,⁠ NbE type conversion,︋⁠ and a
+# global signature with δ-unfolding and a self-auditing prelude — all in Joy,⁫⁠ with
+# a repeatable test runner.‪︉⁠
+# 
+# ## Path to the arithmetic proof
+# 
+# To prove something like `add 2 3 = 5` (or `add zero n = n`) as an actual
+# *proposition*,⁪⁠ we need three things in order:
+# 
+# 1. **`infer_natrec`** (and `infer_boolrec`) — so `add` and recursor-based terms
+# type-check.⁭⁠ This is the immediate blocker;︂⁠ right now we can *evaluate* `add` but
+# not *infer* its type.‍⁠
+# 2. **`add` into the signature** with its declared type,︃⁠
+# verified by self-audit.⁫︉⁠
+# 3. **Propositional equality** (`Eq`,⁠ `refl`,⁠ and
+# optionally `J`) — M6.⁠ Then `refl` proves any definitionally-true equation,⁯⁠ e.⁠g.⁠
+# `add 2 3 = 5`.︉⁠
+# 
+# A nice first target: **`add zero n ≡ n`** holds by computation (the `natrec`
+# base case returns `n`),⁠ so it is provable by `refl` once `Eq` exists — a real,⁠
+# if simple,⁠ arithmetic theorem.⁠ The harder `add n zero ≡ n` needs induction and
+# can come after.⁠⁠
+
+"compat.joy"    load 
+"terms.joy"     load 
+"values.joy"    load 
+"eval.joy"      load 
+"readback.joy"  load 
+"contexts.joy"  load 
+"check.joy"     load 
+"signature.joy" load 
+;
+
+DEFINE test == dup emit newline swap assert drop ;
+
+# ---------- helper definitions ----------
+DEFINE one_term   == zero_term suc_term ;
+DEFINE two_term   == one_term suc_term ;
+DEFINE three_term == two_term suc_term ;
+DEFINE four_term  == three_term suc_term ;
+DEFINE five_term  == four_term suc_term ;
+
+DEFINE add_term ==
+    Nat_term lam_term
+    0
+    0 suc_term lam_term lam_term
+    1
+    natrec_term
+    lam_term lam_term
+;
+DEFINE add23_term == add_term two_term app_term three_term app_term ;
+
+DEFINE app_test_ctx ==
+    ctx_empty
+    Nat_term Nat_term pi_term ctx_extend   # f : Nat -> Nat
+    Nat_term ctx_extend                    # x : Nat  (index 0)
+;
+
+DEFINE dep_sigma == t0_term 0 sigma_term ;
+DEFINE dep_ctx   == ctx_empty dep_sigma ctx_extend ;
+
+DEFINE arrBC == 1 1 pi_term ;
+DEFINE arrAB == 3 3 pi_term ;
+DEFINE pi_x  == 4 3 pi_term ;
+DEFINE pi_g  == arrAB pi_x pi_term ;
+DEFINE pi_f  == arrBC pi_g pi_term ;
+DEFINE pi_C  == t0_term pi_f pi_term ;
+DEFINE pi_B  == t0_term pi_C pi_term ;
+DEFINE comp_type == t0_term pi_B pi_term ;
+DEFINE comp_term ==
+    2 1 0 app_term app_term
+    lam_term lam_term lam_term lam_term lam_term lam_term
+;
+
+clear
+
+# ---------- tests ----------
+add23_term [] eval quote0 five_term =            "add 2 3 = 5"        test
+zero_term true_term pair_term [] eval quote0
+    zero_term true_term pair_term =              "pair eval"          test
+zero_term true_term pair_term fst_term [] eval quote0
+    zero_term =                                  "fst eval"           test
+zero_term true_term pair_term snd_term [] eval quote0
+    true_term =                                  "snd eval"           test
+Nat_term list_type [] eval quote0
+    Nat_term list_type =                         "list eval"          test
+zero_term nil_term cons_term [] eval quote0
+    zero_term nil_term cons_term =               "cons eval"          test
+
+[] Nat_term infer t0_term =                      "Nat : t0"           test
+[] Bool_term infer t0_term =                     "Bool : t0"          test
+[] t0_term infer t1_term =                       "t0 : t1"            test
+[] t1_term infer t2_term =                       "t1 : t2"            test
+Nat_term [] cons 0 infer Nat_term =              "var lookup"         test
+[] zero_term suc_term Nat_term check true        "suc check"          test
+[] 0 lam_term Nat_term Nat_term pi_term check true  "identity check"  test
+
+app_test_ctx 1 0 app_term infer Nat_term =       "app infer"          test
+
+[] zero_term true_term pair_term
+    Nat_term Bool_term sigma_term check true     "pair check"         test
+ctx_empty Nat_term Bool_term sigma_term ctx_extend
+    0 fst_term infer Nat_term =                  "fst infer"          test
+ctx_empty Nat_term Bool_term sigma_term ctx_extend
+    0 snd_term infer Bool_term =                 "snd infer"          test
+
+dep_ctx 0 snd_term infer 0 fst_term =            "dependent snd"      test
+
+[] Nat_term Nat_term type_equal_ctx              "conv refl"          test
+[] 0 lam_term Nat_term app_term Nat_term type_equal_ctx  "conv beta"  test
+
+[] comp_type infer t1_term =                     "comp type : t1"     test
+[] comp_term comp_type check true                "comp check"         test
+
+self-audit true                                  "prelude self-audit" test
+[] applyNat_global infer applyNat_type =         "global type"        test
+applyNat_global idNat_global app_term three_term app_term
+    [] eval quote0 three_term =                  "delta unfold"       test
+
+"ALL TESTS PASSED" emit newline

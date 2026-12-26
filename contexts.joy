@@ -45,3 +45,36 @@ DEFINE ctx_env_step ==
 
     v_ne swap cons         # [neutral level | env-rest]
 ;
+
+# A type stored at context position i was written relative to the binders outside
+# it,⁠ so it must be shifted by i+1 to be valid in the full context.⁠ We can
+# implement weakening with the existing NbE machinery: evaluate in a neutral
+# environment of length n,⁠ then quote at level n+k.⁠
+
+# len_env : n -- env   (env = [v_ne(n-1), ..., v_ne(0)])
+DEFINE len_env ==
+    dup 1 -
+    len_env_aux
+;
+
+# len_env_aux : count level -- env
+DEFINE len_env_aux ==
+    [over 0 =]
+    [drop drop []]
+    [len_env_step]
+    ifte
+;
+
+DEFINE len_env_step ==
+    dup v_ne
+    [swap 1 - swap 1 - len_env_aux] dip
+    swap cons
+;
+
+# weaken_to : term n ql -- term'
+# term is expressed in a context of length n; quote at level ql (= n+k).
+DEFINE weaken_to ==
+    swap len_env      # term ql env
+    rot swap eval     # ql value
+    swap quote
+;
