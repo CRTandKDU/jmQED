@@ -44,6 +44,7 @@ DEFINE the-signature ==
     constNat_global constNat_type constNat_def sig-add
     applyNat_global applyNat_type applyNat_def sig-add
     add_global      add_type      add_term     sig-add
+    suc_cong_global suc_cong_type suc_cong_def sig-add
 ;
 
 # ---------- delta-unfolding in eval ----------
@@ -87,3 +88,6 @@ DEFINE add_term ==
 ;
 DEFINE add_global == [jc_add] first ;
 DEFINE add_type   == Nat_term Nat_term Nat_term pi_term pi_term ;
+
+# ---------- J-term ----------
+DEFINE suc_cong_global == [jc_suc_cong] first ;

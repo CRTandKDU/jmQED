@@ -162,3 +162,22 @@ DEFINE eq_term    == t_eq node3 ;      # A a b -- [eq A a b]
 DEFINE refl_term  == t_refl node2 ;    # A a -- [refl A a]
 DEFINE eq_node?   == t_eq node_kind? ;
 DEFINE refl_node? == t_refl node_kind? ;
+
+DEFINE list6 ==
+    [] cons
+    swap swons swap swons swap swons swap swons swap swons
+;
+
+DEFINE node6 == [list6] dip swons ;
+
+# ------------------------------------------------------------
+# J
+# ------------------------------------------------------------
+DEFINE t_j == [jc_j] first ;
+DEFINE j_term == t_j node6 ;            # A a C d x p -- [j A a C d x p]
+DEFINE j_node? == t_j node_kind? ;
+
+DEFINE ctx_node_fields6 ==
+    dup arg1 swap dup arg2 swap dup arg3 swap
+    dup arg4 swap dup arg5 swap dup arg6 swap drop
+;

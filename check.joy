@@ -125,9 +125,11 @@ DEFINE infer_node_8 ==
     [dup eq_node?] [infer_eq] [infer_node_9] ifte
 ;
 DEFINE infer_node_9 ==
-    [dup refl_node?] [infer_refl] [infer_node_default] ifte
+    [dup refl_node?] [infer_refl] [infer_node_10] ifte
 ;
-
+DEFINE infer_node_10 ==
+    [dup j_node?] [infer_j] [infer_node_default] ifte
+;
 
 # [jc_suc n] : Nat, provided n : Nat
 DEFINE infer_suc ==
@@ -504,4 +506,62 @@ DEFINE infer_refl ==
     2 pick 1 pick 3 pick check         # a : A
     dup 3 roll drop eq_term            # eq A a a
 ;
+
+# ------------------------------------------------------------
+# J
+# ------------------------------------------------------------
+
+# C A a -- type   =  C a (refl A a)
+DEFINE j_diag ==
+    dup 2 pick swap refl_term
+    1 pick 4 pick swap app_term
+    swap app_term
+    3 roll drop 2 roll drop 1 roll drop
+;
+
+# C x p -- type   =  C x p
+DEFINE j_target ==
+    1 pick 3 pick swap app_term
+    swap app_term
+    2 roll drop 1 roll drop
+;
+
+# ctx A a -- motive-type  =  Π x:A. Π _:(eq A a x). t0
+DEFINE j_motive_type ==
+    2 pick 2 pick 1 wk            # ctx A a A1
+    3 pick 2 pick 1 wk            # ctx A a A1 a1
+    0 eq_term                     # ctx A a (eq A1 a1 0)
+    t0_term pi_term               # ctx A a inner
+    2 pick swap pi_term           # ctx A a (pi A inner)
+    3 roll drop 2 roll drop 1 roll drop
+;
+
+DEFINE infer_j ==
+    ctx_node_fields6
+    6 pick 6 pick t0_term check                        # A : t0
+    6 pick 5 pick 7 pick check                         # a : A
+    6 pick 6 pick 6 pick j_motive_type 7 pick 5 pick rot check   # C : motive
+    6 pick 3 pick 5 pick 8 pick 8 pick j_diag check    # d : C a (refl A a)
+    6 pick 2 pick 7 pick check                         # x : A
+    6 pick 1 pick 7 pick 7 pick 5 pick eq_term check   # p : eq A a x
+    3 pick 2 pick 2 pick j_target
+    7 roll drop 6 roll drop 5 roll drop 4 roll drop 3 roll drop 2 roll drop 1 roll drop
+;
+
+# suc_cong : Π a b. eq Nat a b -> eq Nat (suc a) (suc b)
+DEFINE suc_cong_def ==
+    Nat_term
+    2                                                  # a
+    Nat_term 4 suc_term 1 suc_term eq_term lam_term lam_term  # C = λx q. suc a = suc x
+    Nat_term 2 suc_term refl_term                      # d = refl (suc a)
+    1                                                  # x = b
+    0                                                  # p
+    j_term
+    lam_term lam_term lam_term
+;
+
+DEFINE sc_inner  == Nat_term 1 0 eq_term
+                    Nat_term 2 suc_term 1 suc_term eq_term pi_term ;
+DEFINE sc_middle == Nat_term sc_inner pi_term ;
+DEFINE suc_cong_type == Nat_term sc_middle pi_term ;
 

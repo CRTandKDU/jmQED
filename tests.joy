@@ -89,6 +89,19 @@ DEFINE add23g     == add_global two_term app_term three_term app_term ;
 DEFINE proof_add23 == Nat_term add23g refl_term ;
 DEFINE type_add23  == Nat_term add23g five_term eq_term ;
 
+# Next theorem: add zero n = n
+# add zero n, with n = de Bruijn 0 inside the binder
+DEFINE add0n_arg == add_global zero_term app_term 0 app_term ;
+
+# proof: λn. refl Nat (add zero n)
+DEFINE add0n_proof == Nat_term add0n_arg refl_term lam_term ;
+
+# type: Π n:Nat. eq Nat (add zero n) n
+DEFINE add0n_type ==
+    Nat_term
+    Nat_term add0n_arg 0 eq_term
+    pi_term
+;
 
 clear
 
@@ -146,5 +159,15 @@ add_global two_term app_term three_term app_term
 
 # THEOREM: add 2 3 = 5, proved by refl
 [] proof_add23 type_add23 check true                 "add 2 3 = 5"      test
+
+# That single line means the entire kernel agrees: a proof term (refl Nat (add 2
+# 3)) was checked against the proposition eq Nat (add 2 3) 5,⁪⁠ and it type-checked
+# because normalization-by-evaluation computed add 2 3 down to 5.⁪⁠ Signature/δ,⁠
+# NbE,⁠ weakening,⁠ bidirectional checking,⁠ and propositional equality all had to
+# work together for that to happen.⁮⁪⁠
+
+# Next theorem: add zero n = n
+[] add0n_proof add0n_type check true     "add zero n = n"   test
+
 
 "ALL TESTS PASSED" emit newline

@@ -13,7 +13,7 @@ JOY_HDR		= joy.h joy_internal.h
 CURSES_DIR	= C:\Users\chauv\Documents\PDCurses-3.9
 LDLIBS		= 
 
-all: test_joy joy_repl joy_tui
+all: test_joy joy_repl joy_tui joy_tui1
 
 # JIPC bytecode VM (needs MM + VM)
 main: $(MM_SRC) $(VM_SRC) main.c $(MM_HDR) $(VM_HDR)
@@ -31,6 +31,9 @@ joy_repl: $(MM_SRC) $(JOY_SRC) joy_repl.c $(MM_HDR) $(JOY_HDR)
 
 joy_tui: $(MM_SRC) $(JOY_SRC) joy_repl_tui.c $(MM_HDR) $(JOY_HDR)
 	$(CC) $(CFLAGS) -I$(CURSES_DIR) -o joy_tui $(MM_SRC) $(JOY_SRC) joy_repl_tui.c $(CURSES_DIR)\wincon\pdcurses.a
+
+joy_tui1: $(MM_SRC) $(JOY_SRC) joy_repl_tui1.c $(MM_HDR) $(JOY_HDR)
+	$(CC) $(CFLAGS) -I$(CURSES_DIR) -o joy_tui1 $(MM_SRC) $(JOY_SRC) joy_repl_tui1.c $(CURSES_DIR)\wincon\pdcurses.a
 
 
 run_test: test

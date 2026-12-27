@@ -54,5 +54,55 @@ DEFINE comp_term ==
 DEFINE add23g     == add_global two_term app_term three_term app_term ;
 DEFINE proof_add23 == Nat_term add23g refl_term ;
 DEFINE type_add23  == Nat_term add23g five_term eq_term ;
-[] proof_add23 type_add23 check true                 "add 2 3 = 5"      test
+# [] proof_add23 type_add23 check true                 "add 2 3 = 5"      test
+
+# add zero n, with n = de Bruijn 0 inside the binder
+DEFINE add0n_arg == add_global zero_term app_term 0 app_term ;
+
+# proof: λn. refl Nat (add zero n)
+DEFINE add0n_proof == Nat_term add0n_arg refl_term lam_term ;
+
+# type: Π n:Nat. eq Nat (add zero n) n
+DEFINE add0n_type ==
+    Nat_term
+    Nat_term add0n_arg 0 eq_term
+    pi_term
+;
+
+# [] add0n_proof add0n_type check true     "add zero n = n"   test
+
+# codomain: eq Nat (add n zero) n   (n = index 0)
+DEFINE add_nz_codom ==
+    Nat_term add_global 0 app_term zero_term app_term 0 eq_term
+;
+
+# motive P = λk. eq Nat (add k zero) k
+DEFINE add_nz_motive == add_nz_codom lam_term ;
+
+# base : P zero  =  refl Nat (add zero zero)
+DEFINE add_nz_base ==
+    Nat_term add_global zero_term app_term zero_term app_term refl_term
+;
+
+# step : Π k ih. suc_cong (add k zero) k ih   (k=1, ih=0)
+DEFINE add_nz_step ==
+    suc_cong_global add_global 1 app_term zero_term app_term
+    app_term 1 app_term 0 app_term
+    lam_term lam_term
+;
+
+# proof = λn. natrec P base step n
+DEFINE add_nz_body  == add_nz_motive add_nz_base add_nz_step 0 natrec_term ;
+DEFINE add_nz_proof == add_nz_body lam_term ;
+
+# type = Π n:Nat. eq Nat (add n zero) n
+DEFINE add_nz_type == Nat_term add_nz_codom pi_term ;
+
+# [] add_nz_proof add_nz_type check true     "add n zero = n"     test
+
+# add 2 3 = 5          refl                  (computation)
+# add zero n = n       refl, dependent       (computation under a binder)
+# add n zero = n       natrec + J + suc_cong (induction + equality elimination)
+
+
 

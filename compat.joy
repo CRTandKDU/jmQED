@@ -83,6 +83,8 @@ DEFINE arg1 == 1 at ;
 DEFINE arg2 == 2 at ;
 DEFINE arg3 == 3 at ;
 DEFINE arg4 == 4 at ;
+DEFINE arg5 == 5 at ;
+DEFINE arg6 == 6 at ;
 
 # ------------------------------------------------------------
 # Minimal printing for Milestone 1
