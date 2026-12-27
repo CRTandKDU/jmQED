@@ -113,7 +113,19 @@ DEFINE infer_node_4 ==
     [dup fst_node?]   [infer_fst]   [infer_node_5] ifte
 ;
 DEFINE infer_node_5 ==
-    [dup snd_node?]   [infer_snd]   [infer_node_default] ifte
+    [dup snd_node?]    [infer_snd]    [infer_node_6] ifte
+;
+DEFINE infer_node_6 ==
+    [dup natrec_node?] [infer_natrec] [infer_node_7] ifte
+;
+DEFINE infer_node_7 ==
+    [dup boolrec_node?] [infer_boolrec] [infer_node_8] ifte
+;
+DEFINE infer_node_8 ==
+    [dup eq_node?] [infer_eq] [infer_node_9] ifte
+;
+DEFINE infer_node_9 ==
+    [dup refl_node?] [infer_refl] [infer_node_default] ifte
 ;
 
 
@@ -165,6 +177,31 @@ DEFINE infer_app_pi ==
 
     swap drop              # ctx a B
     instantiate
+;
+
+# ------------------------------------------------------------
+# infer: natrec, boolrec
+# ------------------------------------------------------------
+
+DEFINE infer_natrec ==
+    ctx_node_fields4                                  # ctx m z s n
+    4 pick 4 pick nat_motive_type check               # m : Nat->t0
+    4 pick 3 pick 5 pick zero_term app_term check     # z : m zero
+    4 pick 4 pick nat_step_type
+        5 pick 3 pick 2 pick check drop               # s : step
+    4 pick 1 pick Nat_term check                      # n : Nat
+    3 pick 1 pick app_term 5 pick swap normalize_type # m n
+    5 roll drop 4 roll drop 3 roll drop 2 roll drop 1 roll drop
+;
+
+DEFINE infer_boolrec ==
+    ctx_node_fields4                                  # ctx m t f b
+    4 pick 4 pick bool_motive_type check              # m : Bool->t0
+    4 pick 3 pick 5 pick true_term app_term check     # t : m true
+    4 pick 2 pick 5 pick false_term app_term check    # f : m false
+    4 pick 1 pick Bool_term check                     # b : Bool
+    3 pick 1 pick app_term 5 pick swap normalize_type # m b
+    5 roll drop 4 roll drop 3 roll drop 2 roll drop 1 roll drop
 ;
 
 # ------------------------------------------------------------
@@ -393,3 +430,78 @@ DEFINE type_equal_ctx ==
     2 roll drop            # n Aval Bval
     conv_values
 ;
+
+# ------------------------------------------------------------
+# infer_natrec helpers
+
+# natrec m z s n :
+#     m : Nat -> t0
+#     z : m zero
+#     s : Π k:Nat. Π ih:(m k). m (suc k)
+#     n : Nat
+#     result : m n
+# 
+# boolrec m t f b :
+#     m : Bool -> t0
+#     t : m true
+#     f : m false
+#     b : Bool
+#     result : m b
+# ------------------------------------------------------------
+
+# ctx node -- ctx f1 f2 f3 f4
+DEFINE ctx_node_fields4 ==
+    dup arg1 swap dup arg2 swap dup arg3 swap dup arg4 swap drop
+;
+
+DEFINE nat_motive_type  == Nat_term t0_term pi_term ;
+DEFINE bool_motive_type == Bool_term t0_term pi_term ;
+
+# ctx m k -- m'   (weaken m by k)
+DEFINE wk ==
+    2 pick length dup 2 pick +
+    2 roll drop 3 roll drop
+    weaken_to
+;
+
+# ctx type -- type'   (normalize a type in ctx)
+DEFINE normalize_type ==
+    over length rot drop dup weaken_to
+;
+
+# ctx m -- step-type  =  Π k:Nat. Π ih:(m k). m (suc k)
+DEFINE nat_step_type ==
+    over over 1 wk                 # ctx m m1
+    2 pick 2 pick 2 wk             # ctx m m1 m2
+    1 pick 0 app_term              # ctx m m1 m2 dom=(m1 0)
+    1 pick 1 suc_term app_term     # ctx m m1 m2 dom cod=(m2 (suc 1))
+    pi_term                        # ctx m m1 m2 inner
+    Nat_term swap pi_term          # ctx m m1 m2 step
+    4 roll drop 3 roll drop 2 roll drop 1 roll drop
+;
+
+# ------------------------------------------------------------
+# Eq/refl
+# ------------------------------------------------------------
+
+DEFINE ctx_node_fields3 ==
+    dup arg1 swap dup arg2 swap dup arg3 swap drop
+;
+
+# eq A a b : t0
+DEFINE infer_eq ==
+    ctx_node_fields3
+    3 pick 3 pick t0_term check        # A : t0
+    3 pick 2 pick 4 pick check         # a : A
+    3 pick 1 pick 4 pick check         # b : A
+    drop drop drop drop t0_term
+;
+
+# refl A a : eq A a a
+DEFINE infer_refl ==
+    ctx_node_fields2
+    2 pick 2 pick t0_term check        # A : t0
+    2 pick 1 pick 3 pick check         # a : A
+    dup 3 roll drop eq_term            # eq A a a
+;
+

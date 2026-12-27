@@ -86,8 +86,12 @@ DEFINE quote_9 ==
 DEFINE quote_10 ==
     [over fst_value?] [quote_fst] [quote_11] ifte
 ;
+# replace quote_11, add quote_12
 DEFINE quote_11 ==
-    [over snd_value?] [quote_snd] [quote_default] ifte
+    [over snd_value?] [quote_snd] [quote_12] ifte
+;
+DEFINE quote_12 ==
+    [over eq_value?] [quote_eq] [quote_default] ifte
 ;
 
 DEFINE quote_default ==
@@ -234,3 +238,18 @@ DEFINE quote_fst ==
 DEFINE quote_snd ==
     [arg1] dip quote snd_term
 ;
+
+# ------------------------------------------------------------
+# Eq/refl
+# ------------------------------------------------------------
+
+DEFINE quote_eq ==
+    node_env_fields3
+    3 pick quote            # level Aval aval bterm
+    rot                     # level Aval bterm aval
+    3 pick quote            # level Aval bterm aterm
+    rot rot quote           # bterm aterm Aterm
+    swap rot                # Aterm aterm bterm
+    eq_term
+;
+

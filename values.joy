@@ -66,27 +66,34 @@ DEFINE closure_body == 1 at ;
 # Head is the innermost binder, i.e. de Bruijn index 0.
 # ------------------------------------------------------------
 
-DEFINE env_empty   == [] ;
-DEFINE env_lookup  == swap at ;     # index env -- value
-DEFINE env_extend  == cons ;        # value env -- env'
+DEFINE env_empty  == [] ;
+DEFINE env_lookup == swap at ;     # index env -- value
+DEFINE env_extend == cons ;        # value env -- env'
 
-DEFINE t_v_ne == [jc_v_ne] first ;
+DEFINE t_v_ne     == [jc_v_ne] first ;
 
-DEFINE v_ne == t_v_ne node1 ;        # level -- [jc_v_ne level]
+DEFINE v_ne       == t_v_ne node1 ;        # level -- [jc_v_ne level]
 
-DEFINE ne_value? == t_v_ne node_kind? ;
+DEFINE ne_value?  == t_v_ne node_kind? ;
 
-DEFINE ne_level == arg1 ;
+DEFINE ne_level   == arg1 ;
 
 # ------------------------------------------------------------
 # Pair tags and constructors
 # ------------------------------------------------------------
 
-DEFINE t_v_fst == [jc_v_fst] first ;
-DEFINE t_v_snd == [jc_v_snd] first ;
+DEFINE t_v_fst    == [jc_v_fst] first ;
+DEFINE t_v_snd    == [jc_v_snd] first ;
 
-DEFINE v_fst == t_v_fst node1 ;
-DEFINE v_snd == t_v_snd node1 ;
+DEFINE v_fst      == t_v_fst node1 ;
+DEFINE v_snd      == t_v_snd node1 ;
 
 DEFINE fst_value? == t_v_fst node_kind? ;
 DEFINE snd_value? == t_v_snd node_kind? ;
+
+# ------------------------------------------------------------
+# Eq/refl values
+# ------------------------------------------------------------
+DEFINE t_v_eq     == [jc_v_eq] first ;
+DEFINE v_eq       == t_v_eq node3 ;
+DEFINE eq_value?  == t_v_eq node_kind? ;

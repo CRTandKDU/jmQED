@@ -1,3 +1,17 @@
+/*
+ _____________________________________________________________________ 
+/ joy.c -- A simple implementation of Joy, a concatenative functional \
+| language                                                            |
+|                                                                     |
+\ Written on 2026-12-27.                                              /
+ --------------------------------------------------------------------- 
+        \   ^__^
+         \  (oo)\_______
+            (__)\       )\/\
+                ||----w |
+                ||     ||
+*/
+
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>

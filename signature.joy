@@ -43,6 +43,7 @@ DEFINE the-signature ==
     idNat_global    idNat_type    idNat_def    sig-add
     constNat_global constNat_type constNat_def sig-add
     applyNat_global applyNat_type applyNat_def sig-add
+    add_global      add_type      add_term     sig-add
 ;
 
 # ---------- delta-unfolding in eval ----------
@@ -74,3 +75,15 @@ DEFINE audit-entry ==
 ;
 
 DEFINE self-audit == the-signature [audit-entry] map drop ;
+
+# ---------- add-term ----------
+DEFINE add_term ==
+    Nat_term lam_term
+    0
+    0 suc_term lam_term lam_term
+    1
+    natrec_term
+    lam_term lam_term
+;
+DEFINE add_global == [jc_add] first ;
+DEFINE add_type   == Nat_term Nat_term Nat_term pi_term pi_term ;

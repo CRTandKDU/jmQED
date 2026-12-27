@@ -49,6 +49,10 @@ DEFINE comp_term ==
     2 1 0 app_term app_term
     lam_term lam_term lam_term lam_term lam_term lam_term
 ;
-
-clear
+# THEOREM: add 2 3 = 5, proved by refl
+# THEOREM: add 2 3 = 5, proved by refl  (uses add_global for typing)
+DEFINE add23g     == add_global two_term app_term three_term app_term ;
+DEFINE proof_add23 == Nat_term add23g refl_term ;
+DEFINE type_add23  == Nat_term add23g five_term eq_term ;
+[] proof_add23 type_add23 check true                 "add 2 3 = 5"      test
 

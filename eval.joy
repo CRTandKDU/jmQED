@@ -59,7 +59,10 @@ DEFINE eval_node_9 ==
     [over list_node?]    [eval_list]    [eval_node_10] ifte
 ;
 DEFINE eval_node_10 ==
-    [over cons_node?]    [eval_cons]    [eval_node_default] ifte
+    [over cons_node?] [eval_cons] [eval_node_11] ifte
+;
+DEFINE eval_node_11 ==
+    [over eq_node?] [eval_eq] [eval_node_default] ifte
 ;
 
 DEFINE eval_node_default ==
@@ -232,3 +235,21 @@ DEFINE eval_snd ==
     swap eval
     snd_value
 ;
+
+# ------------------------------------------------------------
+# Eq/refl
+# ------------------------------------------------------------
+DEFINE node_env_fields3 ==
+    swap dup arg1 swap dup arg2 swap dup arg3 swap drop
+;
+
+DEFINE eval_eq ==
+    node_env_fields3
+    3 pick swap eval        # env A a bval
+    3 pick 2 roll eval      # env A bval aval
+    3 pick 3 roll eval      # env bval aval Aval
+    3 roll drop             # bval aval Aval
+    swap rot                # Aval aval bval
+    v_eq
+;
+

@@ -84,6 +84,11 @@ DEFINE comp_term ==
     2 1 0 app_term app_term
     lam_term lam_term lam_term lam_term lam_term lam_term
 ;
+# THEOREM: add 2 3 = 5, proved by refl
+DEFINE add23g     == add_global two_term app_term three_term app_term ;
+DEFINE proof_add23 == Nat_term add23g refl_term ;
+DEFINE type_add23  == Nat_term add23g five_term eq_term ;
+
 
 clear
 
@@ -126,8 +131,20 @@ dep_ctx 0 snd_term infer 0 fst_term =            "dependent snd"      test
 [] comp_term comp_type check true                "comp check"         test
 
 self-audit true                                  "prelude self-audit" test
+
 [] applyNat_global infer applyNat_type =         "global type"        test
 applyNat_global idNat_global app_term three_term app_term
     [] eval quote0 three_term =                  "delta unfold"       test
+
+# add now a global
+[] add_global infer add_type =                       "add global type"  test
+add_global two_term app_term three_term app_term
+    [] eval quote0 five_term =                       "add via delta"    test
+
+# Eq formation
+[] Nat_term two_term five_term eq_term infer t0_term =  "eq : t0"       test
+
+# THEOREM: add 2 3 = 5, proved by refl
+[] proof_add23 type_add23 check true                 "add 2 3 = 5"      test
 
 "ALL TESTS PASSED" emit newline
