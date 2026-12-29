@@ -548,20 +548,4 @@ DEFINE infer_j ==
     7 roll drop 6 roll drop 5 roll drop 4 roll drop 3 roll drop 2 roll drop 1 roll drop
 ;
 
-# suc_cong : Π a b. eq Nat a b -> eq Nat (suc a) (suc b)
-DEFINE suc_cong_def ==
-    Nat_term
-    2                                                  # a
-    Nat_term 4 suc_term 1 suc_term eq_term lam_term lam_term  # C = λx q. suc a = suc x
-    Nat_term 2 suc_term refl_term                      # d = refl (suc a)
-    1                                                  # x = b
-    0                                                  # p
-    j_term
-    lam_term lam_term lam_term
-;
-
-DEFINE sc_inner  == Nat_term 1 0 eq_term
-                    Nat_term 2 suc_term 1 suc_term eq_term pi_term ;
-DEFINE sc_middle == Nat_term sc_inner pi_term ;
-DEFINE suc_cong_type == Nat_term sc_middle pi_term ;
 
