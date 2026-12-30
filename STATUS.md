@@ -197,16 +197,8 @@ Run: `joy_repl tests1.joy` (kernel) and `joy_repl tests2.joy` (kernel + elaborat
 - `ifte` **tests must be quoted** (`[test] [then] [else] ifte`).
 - Elaborator dispatch inspects the **top** (the surface term),⁮⁠ not the env beneath.
 - Every `check`/`infer` helper must carefully restore/clean the stack.
-```
 
-That's a self-contained record of the architecture,⁮⁠ rules,⁯⁮⁠ theorems,⁯⁮⁠ and state.⁯⁮⁠
 
-Want me to adjust anything before you commit — e.⁯⁮⁠g.⁯⁮⁠ add the exact `joy_repl` build/run command,⁮⁠ a file tree,⁮⁠ or an author/license header?⁮⁠ Otherwise this is ready to drop into the repo.︅⁯⁮⁠# JoyCheck — STATUS
-
-A **dependent-type proof assistant** implemented as a meta-circular kernel in Joy,
-hosted by the C Joy interpreter (`joy_repl`).⁯⁮⁠ It checks terms by
-normalization-by-evaluation,⁯⁮⁠ supports inductive reasoning via `natrec` and
-equality elimination via `J`,⁯⁮⁠ and offers a surface syntax with named binders.
 
 **State:** all 38 regression tests green;⁮⁠ commit-ready.
 **Last updated:** this commit (M5 complete).
