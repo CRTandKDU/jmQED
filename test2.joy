@@ -1,10 +1,38 @@
-"compat.joy"   load ;
-"terms.joy"    load ;
-"values.joy"   load ;
-"eval.joy"     load ;
-"readback.joy" load ;
-"contexts.joy" load ;
-"check.joy"    load ;
+"compat.joy"   load 
+"terms.joy"    load 
+"values.joy"   load 
+"eval.joy"     load 
+"readback.joy" load 
+"contexts.joy" load 
+"check.joy"    load 
+"signature.joy" load 
+"elab.joy"     load
+;
+
+DEFINE test == dup emit newline swap assert drop ;
+
+DEFINE addnz_type_s ==
+    [spi n Nat [seq Nat [sapp [sapp add n] zero] n]]
+;
+DEFINE addnz_proof_s ==
+    [slam n
+      [snatrec
+        [slam k [seq Nat [sapp [sapp add k] zero] k]]
+        [srefl Nat [sapp [sapp add zero] zero]]
+        [slam k [slam ih
+            [sapp [sapp [sapp suc_cong [sapp [sapp add k] zero]] k] ih]]]
+        n]]
+;
 
 
-[] Nat_term infer t0_term =
+# addnz_type_s addnz_proof_s theorem true     "add n zero = n (elab)"     test
+
+# DEFINE add0n_type_s  == [spi n jc_Nat [seq jc_Nat [sapp [sapp jc_add jc_zero] n] n]] ;
+# DEFINE add0n_proof_s == [slam n [srefl jc_Nat [sapp [sapp jc_add jc_zero] n]]] ;
+
+# add0n_type_s add0n_proof_s theorem true   "add zero n = n (elab)"   test
+
+
+# [] [slam x x] elab                       # expect [jc_lam 0]
+# [] Nat_term elab                         # expect jc_Nat  (not bare jc_Nat)
+# [] [sapp jc_add jc_zero] elab            # expect [jc_app jc_add jc_zero]

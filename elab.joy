@@ -1,0 +1,149 @@
+#  ______________________________  -*- mode:joy -*-
+# < elaborator -- Surface syntax >
+#  ------------------------------ 
+#         \   ^__^
+#          \  (oo)\_______
+#             (__)\       )\/\
+#                 ||----w |
+#                 ||     ||
+
+# elab.joy — surface (named binders) -> core (de Bruijn)
+
+DEFINE slam-kw  == [slam] first ;
+DEFINE spi-kw   == [spi] first ;
+DEFINE sapp-kw  == [sapp] first ;
+DEFINE srefl-kw == [srefl] first ;
+DEFINE seq-kw   == [seq] first ;
+DEFINE snatrec-kw == [snatrec] first ;
+
+# env [snatrec m z s n] -- [natrec m z s n]
+DEFINE elab-natrec ==
+    dup arg1 swap dup arg2 swap dup arg3 swap dup arg4 swap drop
+    4 pick swap elab          # env m z s core_n
+    4 pick 2 roll elab        # env m z core_n core_s
+    4 pick 3 roll elab        # env m core_n core_s core_z
+    4 pick 4 roll elab        # env core_n core_s core_z core_m
+    4 roll drop               # core_n core_s core_z core_m
+    swap rot 3 roll           # reverse -> core_m core_z core_s core_n
+    natrec_term
+;
+
+# ---- name resolution: env name -- idx-or-false ----
+DEFINE name-index == 0 name-index-aux ;
+DEFINE name-index-aux ==
+    [2 pick null]
+    [drop drop drop false]
+    [name-index-step]
+    ifte
+;
+DEFINE name-index-step ==
+    [2 pick first 2 pick =]
+    [swap drop swap drop]
+    [rot rest rot rot 1 + name-index-aux]
+    ifte
+;
+
+# ---- elab : env surface -- core ----
+DEFINE elab ==
+    [dup intp] [swap drop] [elab-nonint] ifte
+;
+DEFINE elab-nonint ==
+    [dup symp] [elab-var] [elab-node] ifte
+;
+
+DEFINE elab-var ==
+    over over name-index
+    [dup false =]
+    [drop swap drop friendly]
+    [rot drop swap drop]
+    ifte
+;
+
+DEFINE elab-node ==
+    dup first
+    [dup slam-kw =]  [drop elab-lam]  [elab-node-1] ifte
+;
+DEFINE elab-node-1 ==
+    [dup spi-kw =]   [drop elab-pi]   [elab-node-2] ifte
+;
+DEFINE elab-node-2 ==
+    [dup sapp-kw =]  [drop elab-app]  [elab-node-3] ifte
+;
+DEFINE elab-node-3 ==
+    [dup srefl-kw =] [drop elab-refl] [elab-node-4] ifte
+;
+DEFINE elab-node-4 ==
+    [dup seq-kw =] [drop elab-eq] [elab-node-5] ifte
+;
+DEFINE elab-node-5 ==
+    [dup snatrec-kw =] [drop elab-natrec] [drop "elab: unknown form" fail] ifte
+;
+
+
+# ---- forms ----
+DEFINE elab-lam ==
+    dup arg1 swap arg2        # env x body
+    swap rot cons             # body [x|env]
+    swap elab lam_term
+;
+
+DEFINE elab-app ==
+    dup arg1 swap arg2        # env f a
+    2 pick swap elab          # env f core_a
+    2 pick 2 roll elab        # env core_a core_f
+    swap app_term swap drop
+;
+
+DEFINE elab-refl ==
+    dup arg1 swap arg2
+    2 pick swap elab
+    2 pick 2 roll elab
+    swap refl_term swap drop
+;
+
+DEFINE elab-pi ==
+    dup arg1 swap dup arg2 swap dup arg3 swap drop   # env x A B
+    3 pick 2 roll elab            # env x B core_A
+    3 pick 3 pick swap cons       # env x B core_A [x|env]
+    2 roll elab                   # env x core_A core_B
+    pi_term                       # env x [pi core_A core_B]
+    swap drop swap drop           # [pi core_A core_B]   (was: rot drop drop)
+;
+
+DEFINE elab-eq ==
+    dup arg1 swap dup arg2 swap dup arg3 swap drop   # env A a b
+    3 pick swap elab          # env A a core_b
+    3 pick 2 roll elab        # env A core_b core_a
+    3 pick 3 roll elab        # env core_b core_a core_A
+    swap rot eq_term swap drop
+;
+
+# ---- driver: type_surface proof_surface ----
+DEFINE theorem ==
+    [] swap elab
+    swap [] swap elab
+    [] rot rot check
+;
+
+# ---- Friendly Names ----
+DEFINE add-name == [add] first ;
+DEFINE zero-name == [zero] first ;
+DEFINE suc-name == [suc] first ;
+DEFINE Nat-name == [Nat] first ;
+DEFINE suc_cong-name == [suc_cong] first ;
+
+DEFINE friendly ==
+    [dup add-name =]       [drop add_global]       [friendly-1] ifte
+;
+DEFINE friendly-1 ==
+    [dup zero-name =]      [drop zero_term]        [friendly-2] ifte
+;
+DEFINE friendly-2 ==
+    [dup suc-name =]       [drop t_suc]            [friendly-3] ifte
+;
+DEFINE friendly-3 ==
+    [dup Nat-name =]       [drop Nat_term]         [friendly-4] ifte
+;
+DEFINE friendly-4 ==
+    [dup suc_cong-name =]  [drop suc_cong_global]  [] ifte
+;

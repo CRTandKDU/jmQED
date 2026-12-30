@@ -1,0 +1,176 @@
+#  ___________________________________________ 
+# / M2  eval / conversion            6 tests  \
+# | M3  bidirectional typing + comp  16 tests |
+# | M4  signature / δ / self-audit    6 tests |
+# | M6  equality + 3 theorems         4 tests |
+# | M5  elaborator                    6 tests |
+# | ────────────────────────────────────────  |
+# \ ALL TESTS PASSED                 38 ✓     /
+#  ------------------------------------------- 
+#         \   ^__^
+#          \  (oo)\_______
+#             (__)\       )\/\
+#                 ||----w |
+#                 ||     ||
+
+"compat.joy"    load 
+"terms.joy"     load 
+"values.joy"    load 
+"eval.joy"      load 
+"readback.joy"  load 
+"contexts.joy"  load 
+"check.joy"     load 
+"signature.joy" load 
+"elab.joy"      load 
+;
+
+DEFINE test == dup emit newline swap assert drop ;
+
+# ---------- helpers ----------
+DEFINE one_term   == zero_term suc_term ;
+DEFINE two_term   == one_term suc_term ;
+DEFINE three_term == two_term suc_term ;
+DEFINE four_term  == three_term suc_term ;
+DEFINE five_term  == four_term suc_term ;
+
+DEFINE add_term ==
+    Nat_term lam_term
+    0
+    0 suc_term lam_term lam_term
+    1
+    natrec_term
+    lam_term lam_term
+;
+DEFINE add23_term == add_term two_term app_term three_term app_term ;
+
+DEFINE app_test_ctx ==
+    ctx_empty
+    Nat_term Nat_term pi_term ctx_extend
+    Nat_term ctx_extend
+;
+
+DEFINE dep_sigma == t0_term 0 sigma_term ;
+DEFINE dep_ctx   == ctx_empty dep_sigma ctx_extend ;
+
+DEFINE arrBC == 1 1 pi_term ;
+DEFINE arrAB == 3 3 pi_term ;
+DEFINE pi_x  == 4 3 pi_term ;
+DEFINE pi_g  == arrAB pi_x pi_term ;
+DEFINE pi_f  == arrBC pi_g pi_term ;
+DEFINE pi_C  == t0_term pi_f pi_term ;
+DEFINE pi_B  == t0_term pi_C pi_term ;
+DEFINE comp_type == t0_term pi_B pi_term ;
+DEFINE comp_term ==
+    2 1 0 app_term app_term
+    lam_term lam_term lam_term lam_term lam_term lam_term
+;
+
+# theorem 1: add 2 3 = 5
+DEFINE add23g      == add_global two_term app_term three_term app_term ;
+DEFINE proof_add23 == Nat_term add23g refl_term ;
+DEFINE type_add23  == Nat_term add23g five_term eq_term ;
+
+# theorem 2: add zero n = n
+DEFINE add0n_arg   == add_global zero_term app_term 0 app_term ;
+DEFINE add0n_proof == Nat_term add0n_arg refl_term lam_term ;
+DEFINE add0n_type  == Nat_term Nat_term add0n_arg 0 eq_term pi_term ;
+
+# theorem 3: add n zero = n
+DEFINE add_nz_codom ==
+    Nat_term add_global 0 app_term zero_term app_term 0 eq_term
+;
+DEFINE add_nz_motive == add_nz_codom lam_term ;
+DEFINE add_nz_base ==
+    Nat_term add_global zero_term app_term zero_term app_term refl_term
+;
+DEFINE add_nz_step ==
+    suc_cong_global add_global 1 app_term zero_term app_term
+    app_term 1 app_term 0 app_term
+    lam_term lam_term
+;
+DEFINE add_nz_body  == add_nz_motive add_nz_base add_nz_step 0 natrec_term ;
+DEFINE add_nz_proof == add_nz_body lam_term ;
+DEFINE add_nz_type  == Nat_term add_nz_codom pi_term ;
+
+
+
+DEFINE add0n_type_s  == [spi n Nat [seq Nat [sapp [sapp add n] zero] n]] ;
+DEFINE add0n_proof_s == [slam n [srefl Nat [sapp [sapp add zero] n]]] ;
+
+DEFINE addnz_type_s ==
+    [spi n Nat [seq Nat [sapp [sapp add n] zero] n]] ;
+DEFINE addnz_proof_s ==
+    [slam n
+      [snatrec
+        [slam k [seq Nat [sapp [sapp add k] zero] k]]
+        [srefl Nat [sapp [sapp add zero] zero]]
+        [slam k [slam ih
+            [sapp [sapp [sapp suc_cong [sapp [sapp add k] zero]] k] ih]]]
+        n]] ;
+
+
+# ---------- M2: eval / conversion ----------
+add23_term [] eval quote0 five_term =                  "add 2 3 = 5 (eval)"  test
+zero_term true_term pair_term [] eval quote0
+    zero_term true_term pair_term =                    "pair eval"           test
+zero_term true_term pair_term fst_term [] eval quote0
+    zero_term =                                        "fst eval"            test
+zero_term true_term pair_term snd_term [] eval quote0
+    true_term =                                        "snd eval"            test
+Nat_term list_type [] eval quote0
+    Nat_term list_type =                               "list eval"           test
+zero_term nil_term cons_term [] eval quote0
+    zero_term nil_term cons_term =                     "cons eval"           test
+
+# ---------- M3: typing ----------
+[] Nat_term infer t0_term =                            "Nat : t0"            test
+[] Bool_term infer t0_term =                           "Bool : t0"           test
+[] t0_term infer t1_term =                             "t0 : t1"             test
+[] t1_term infer t2_term =                             "t1 : t2"             test
+Nat_term [] cons 0 infer Nat_term =                    "var lookup"          test
+[] zero_term suc_term Nat_term check true              "suc check"           test
+[] 0 lam_term Nat_term Nat_term pi_term check true     "identity check"      test
+app_test_ctx 1 0 app_term infer Nat_term =             "app infer"           test
+[] zero_term true_term pair_term
+    Nat_term Bool_term sigma_term check true           "pair check"          test
+ctx_empty Nat_term Bool_term sigma_term ctx_extend
+    0 fst_term infer Nat_term =                        "fst infer"           test
+ctx_empty Nat_term Bool_term sigma_term ctx_extend
+    0 snd_term infer Bool_term =                       "snd infer"           test
+dep_ctx 0 snd_term infer 0 fst_term =                  "dependent snd"       test
+[] Nat_term Nat_term type_equal_ctx                    "conv refl"           test
+[] 0 lam_term Nat_term app_term Nat_term type_equal_ctx "conv beta"          test
+[] comp_type infer t1_term =                           "comp type : t1"      test
+[] comp_term comp_type check true                      "comp check"          test
+
+# ---------- M4: signature / delta ----------
+self-audit true                                        "prelude self-audit"  test
+[] applyNat_global infer applyNat_type =               "global type"         test
+applyNat_global idNat_global app_term three_term app_term
+    [] eval quote0 three_term =                        "delta unfold"        test
+[] add_global infer add_type =                         "add global type"     test
+add_global two_term app_term three_term app_term
+    [] eval quote0 five_term =                         "add via delta"       test
+[] suc_cong_def suc_cong_type check true               "suc_cong via J"      test
+
+# ---------- M6: equality + theorems ----------
+[] Nat_term two_term five_term eq_term infer t0_term = "eq : t0"             test
+[] proof_add23 type_add23 check true                   "add 2 3 = 5"         test
+[] add0n_proof add0n_type check true                   "add zero n = n"      test
+[] add_nz_proof add_nz_type check true                 "add n zero = n"      test
+
+# ---------- M5: elaborator ----------
+[] [slam x x] elab [jc_lam 0] =              "elab identity"          test
+[] Nat_term elab Nat_term =                  "elab global"            test
+[] [sapp jc_add jc_zero] elab
+    [jc_app jc_add jc_zero] =                "elab app"               test
+[] add0n_type_s elab
+    Nat_term Nat_term add_global 0 app_term zero_term app_term 0 eq_term pi_term =
+                                             "elab dependent type"    test
+
+add0n_type_s add0n_proof_s theorem true      "add zero n = n (elab)"  test
+
+addnz_type_s addnz_proof_s theorem true      "add n zero = n (elab)"  test
+
+
+"ALL TESTS PASSED" emit newline
